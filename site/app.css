@@ -76,8 +76,8 @@ button { cursor: pointer; }
 .framebar { margin: 0; display: flex; align-items: baseline; gap: 10px; padding: 8px 14px; font-size: 14.5px; background: var(--saffron); color: var(--indigo); }
 .framebar span { flex: 1; min-width: 0; }
 .framebar a { flex: none; color: inherit; font-weight: 500; text-underline-offset: 3px; }
-.frames iframe { position: relative; flex: 1; width: 100%; border: 0; }      /* covers the waiting note as soon as it draws */
-.wait { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--soft); pointer-events: none; }
+.frames iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.wait { position: absolute; top: 68px; left: 50%; translate: -50% 0; margin: 0; padding: 8px 14px; width: max-content; max-width: calc(100% - 32px); border-radius: 6px; font-size: 14.5px; background: var(--indigo); color: #fff; pointer-events: none; }
 #map { position: absolute; inset: 0; }
 .row { display: grid; grid-template-columns: 148px 1fr auto; gap: 18px; width: 100%; text-align: start; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 16px var(--pad); align-items: start; position: relative; }
 .row:hover, .row.on { background: var(--mist); }

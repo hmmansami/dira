@@ -430,7 +430,7 @@ function others() {
   }).filter(Boolean).sort((a, b) => a.at - b.at);
 }
 const WIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2zM9 3.5v9"/></svg>';
-let live = "", frames = new Map(), side = null, sideId = "", sideUrl = "", follow;
+let live = "", frames = new Map(), side = null, sideId = "", sideUrl = "", follow, waiting;
 function drawLive() {
   const all = others(), here = all.filter((h) => h.embed), out = all.filter((h) => !h.embed), nav = $("#live"), at = [...nav.children].map((x) => x.scrollLeft);
   if (live && !here.some((h) => h.id === live)) showLive("");
@@ -468,6 +468,7 @@ function showLive(id) {
   const f = warm(h), word = lang === "ar" ? { type: "النوع", city: "المدينة", place: "الحي", beds: "عدد الغرف", max: "السعر" } : { type: "type", city: "city", place: "district", beds: "bedrooms", max: "price" };
   for (const x of frames.values()) x.hidden = x !== f;
   $("#wait").hidden = !!f.done; $("#wait").textContent = t("loading", h.name);
+  clearTimeout(waiting); waiting = setTimeout(() => { $("#wait").hidden = true; }, 8000);      // some sites never report that they finished
   $("#frameNote").textContent = !h.exact ? t("front") : h.left.length ? t("left", new Intl.ListFormat(lang, { type: "conjunction" }).format(h.left.map((k) => word[k]))) : t("whole");
   $("#frameName").textContent = h.name;
   $("#frameOut").textContent = t("newTab"); $("#frameOut").href = h.url;
