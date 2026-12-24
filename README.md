@@ -7,6 +7,7 @@ One search over property listings in Saudi Arabia, with a link to every original
 - `collector/collect.py`: reads each permitted site's sitemap, fetches only new or changed pages, obeys robots.txt, stops when refused.
 - `collector/build_site.py`: removes duplicates and bad prices, writes `site/data`.
 - `collector/check.py`: blocks publishing when something looks wrong.
+- `collector/smoke.py`: opens the built page in a real browser and blocks publishing if it crashes or shows nothing.
 - `site/`: the whole website. No server and no database.
 - `.github/workflows/update.yml`: runs all of the above every hour and publishes.
 

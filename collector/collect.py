@@ -290,7 +290,7 @@ async def framing(client, srcs, old):
         if now - out.get(s["id"], {}).get("at", 0) < 72000:
             return
         try:
-            r = await client.get(f"https://{s['site']}/")
+            r = await client.get(f"https://{s['site']}{s.get('page', '/')}")
         except httpx.HTTPError:
             return
         if r.status_code != 200:

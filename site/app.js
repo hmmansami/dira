@@ -387,9 +387,14 @@ const PF = {   // Property Finder's own address names, by city: [region, city na
   dammam: ["eastern", "ad-dammam"], khobar: ["eastern", "al-khubar"], dhahran: ["eastern", "dhahran"], ahsa: ["eastern", "al-ahsa"],
   makkah: ["makkah-al-mukarramah"], taif: ["makkah-al-mukarramah"], madinah: ["al-madinah-al-munawwarah"], yanbu: ["al-madinah-al-munawwarah"], jubail: ["eastern"], qatif: ["eastern"], diriyah: ["ar-riyadh"], kharj: ["ar-riyadh"],
 };
+// The city names Bayut and Wasalt use in their own addresses. A city missing here opens their nationwide page, never a dead one.
+const BAYUT = { riyadh: "riyadh", jeddah: "jeddah", khobar: "al-khobar", dammam: "dammam", makkah: "makkah", madinah: "madina", buraydah: "buraydah-al-qassim-region", jazan: "jazan", abha: "abha", unaizah: "unayzah", taif: "taif", "khamis-mushait": "khamis-mushait",
+  hail: "hail", kharj: "al-kharj-riyadh-region", ahsa: "al-ahsa", "hafar-al-batin": "hafar-al-batin", diriyah: "al-diriyah", kaec: "king-abdullah-economic-city", muzahmiyya: "al-muzahimiyah-riyadh-region", tabuk: "tabuk", baha: "al-bahah", qatif: "al-qatif",
+  qunfudhah: "al-qunfidhah", majmaah: "al-majmaah-riyadh-region", dhahran: "dhahran", arar: "arar-northern-borders-region", jubail: "al-jubail", khafji: "khafji", najran: "najran", rabigh: "rabigh", zulfi: "al-zulfi", bisha: "bishah", sakaka: "sakaka", rass: "al-rass",
+  "ras-tanura": "ras-tanura", alula: "al-ula-al-madinah-region" };
+const WASALT = { riyadh: "riyadh", jeddah: "jeddah", dammam: "dammam", madinah: "madinah", makkah: "makkah", abha: "abha", taif: "taif", khobar: "al-khobar", buraydah: "buraidah", "khamis-mushait": "khamis-mushayt", ahsa: "al-ahsa", kharj: "al-kharj" };
 function others() {
-  const rent = q.purpose !== "sale", c = q.city && D.cities[q.city], en = c ? q.city : "", arCity = c ? c[0].replace("المكرمة", "").replace("المنورة", "").trim() : "";
-  const slug = { khobar: "al-khobar", ahsa: "al-ahsa", kharj: "al-kharj" }[en] || en;
+  const rent = q.purpose !== "sale", c = q.city && D.cities[q.city], en = c ? q.city : "", dealCity = en === "abha" ? "" : { ahsa: "الاحساء", "ras-tanura": "راس_تنورة" }[en] || (c ? c[0].replace(/ /g, "_") : "");
   const plural = { apartment: "apartments", villa: "villas" }[q.type];
   const arPl = { apartment: "شقق", villa: "فلل", land: "أراضي", building: "عمائر", office: "مكاتب", shop: "محلات", chalet: "استراحات", farm: "مزارع" }[q.type];
   const e = (s) => s.split("/").map(encodeURIComponent).join("/"), query = (o) => { const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&"); return s && `?${s}`; };
@@ -399,16 +404,17 @@ function others() {
     shop: ["محلات للايجار", "محلات للتقبيل"], office: ["مكاتب للايجار", "مكاتب للايجار"], warehouse: ["مستودعات للايجار", "مستودعات للايجار"], chalet: ["استراحات للايجار", "استراحات للبيع"], farm: ["مزارع للبيع", "مزارع للبيع"], room: ["غرف للايجار", "غرف للايجار"] }[q.type]?.[rent ? 0 : 1];
   const [region, town, names] = PF[en] || [], pfType = plural || (q.type === "land" && !rent && region ? "land" : "properties");
   const district = q.type === "apartment" && q.place >= 0 && names?.split(" ").find((n) => sound(n.replace(`${town}-`, "").replace(/-/g, " ")) === sound(D.places[q.place][2] || ""));
+  const beds = plural && q.beds ? [1, 2, 3, 4, 5, 6, 7].filter((n) => n >= q.beds) : [];      // "3+" here means naming 3, 4, 5... there
   // Each entry: the address, then the parts of the search it carries.
   const all = {
-    deal: ["https://dealapp.sa/ar/" + e(`السوق/الاعلانات/${arCity ? arCity.replace(/ /g, "_") : "عقارات_المملكة"}/${dealType || "جميع_العقارات"}/${{ rent: "للإيجار", sale: "للبيع" }[q.purpose] || "بيع_و_إيجار"}`) + query({ maxPrice: q.max }), `city max ${dealType ? "type" : ""}`],
-    "property-finder": [`https://www.propertyfinder.sa/en/${rent ? "rent" : "buy"}/${region ? `${region}/` : ""}${pfType}-for-${rent ? "rent" : "sale"}${district || town ? `-${district || town}` : ""}.html${query({ "bdr[]": plural && q.beds, pt: q.max })}`,
+    deal: ["https://dealapp.sa/ar/" + e(`السوق/الاعلانات/${dealCity || "عقارات_المملكة"}/${dealType || "جميع_العقارات"}/${{ rent: "للإيجار", sale: "للبيع" }[q.purpose] || "بيع_و_إيجار"}`) + query({ maxPrice: q.max }), `max ${dealCity ? "city" : ""} ${dealType ? "type" : ""}`],
+    "property-finder": [`https://www.propertyfinder.sa/en/${rent ? "rent" : "buy"}/${region ? `${region}/` : ""}${pfType}-for-${rent ? "rent" : "sale"}${district || town ? `-${district || town}` : ""}.html${query({ "bdr[]": beds.join("&bdr[]="), pt: q.max })}`,
       `max ${plural || pfType === "land" ? "type" : ""} ${plural ? "beds" : ""} ${town ? "city" : ""} ${district ? "place" : ""}`],
     compoundin: rent && [`https://compoundin.com/compounds${["riyadh", "jeddah", "khobar"].includes(en) ? `/${en}` : ""}`, `type ${["riyadh", "jeddah", "khobar"].includes(en) ? "city" : ""}`],
     "saleh-property": (!en || en === "riyadh") && [`https://salehproperty.com/Properties/${rent ? "Rent" : "Sale"}?PageNo=1`, "city"],
     aqar: ["https://sa.aqar.fm/" + e(`${arPl ? `${arPl}${rent ? "-للإيجار" : "-للبيع"}` : "عقارات"}${c ? `/${c[0].replace(/ /g, "-")}` : ""}`), `city ${arPl ? "type" : ""}`],
-    bayut: [`https://www.bayut.sa/en/${rent ? "to-rent" : "for-sale"}/${plural || "properties"}/${slug || "ksa"}/`, `city ${plural ? "type" : ""}`],
-    wasalt: [`https://wasalt.sa/en/${plural || "properties"}-for-${rent ? "rent" : "sale"}-in-${slug || "saudi-arabia"}`, `city ${plural ? "type" : ""}`],
+    bayut: [`https://www.bayut.sa/en/${rent ? "to-rent" : "for-sale"}/${plural || "properties"}/${BAYUT[en] || "ksa"}/${query({ beds_in: beds.join(","), price_max: q.max })}`, `max ${BAYUT[en] ? "city" : ""} ${plural ? "type beds" : ""}`],
+    wasalt: [`https://wasalt.sa/en/${plural || "properties"}-for-${rent ? "rent" : "sale"}-in-${WASALT[en] || "saudi-arabia"}`, `${WASALT[en] ? "city" : ""} ${plural ? "type" : ""}`],
     haraj: ["https://haraj.com.sa/tags/" + encodeURIComponent(`${harajCity ? `${harajCity}_` : ""}${harajType || "حراج العقار"}`), `${harajCity ? "city" : ""} ${harajType ? "type" : ""}`],
     rightcompound: rent && [`https://rightcompound.com/compounds${["riyadh", "jeddah", "khobar"].includes(en) ? `/${en}` : ""}`, "type city"],
   };

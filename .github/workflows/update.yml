@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -36,11 +36,20 @@ jobs:
       - name: Build
         run: uv run python collector/build_site.py
       - name: Check before publishing
-        run: uv run python collector/check.py
+        run: |
+          uv run python collector/check.py
+          uv run --with playwright==1.55.0 python collector/smoke.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # GitHub sometimes can't see the upload for a moment, so a failed publish gets one more try.
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
       # GitHub pauses schedules in quiet repositories after 60 days; this resets that clock.
       - name: Keep the schedule on
