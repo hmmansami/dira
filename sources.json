@@ -416,7 +416,8 @@
   "category": "company",
   "site": "alsmsam.com",
   "tier": "index",
-  "include": "^/ar/.+/p\\d+"
+  "include": "^/ar/.+/p\\d+",
+  "gap": 2.5
  },
  {
   "id": "aamar",
