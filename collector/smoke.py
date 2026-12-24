@@ -20,7 +20,8 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{server.server_port}/"
 bad = 0
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome", headless=True)
+    # Without Google: a robot has no business searching there, and the page must work when Google does not.
+    browser = pw.chromium.launch(channel="chrome", headless=True, args=["--host-resolver-rules=MAP cse.google.com 0.0.0.0"])
     for query in ("", "?lang=en", "?lang=en&purpose=rent&type=apartment&city=riyadh&beds=3&max=90000", "?purpose=sale&city=abha"):
         page, errors = browser.new_page(), []
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))

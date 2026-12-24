@@ -9,7 +9,7 @@ One search over property listings in Saudi Arabia, with a link to every original
 - `collector/check.py`: blocks publishing when something looks wrong.
 - `collector/smoke.py`: opens the built page in a real browser and blocks publishing if it crashes or shows nothing.
 - `site/`: the whole website. No server and no database.
-- `site/portals.html` and `site/portals.js`: listings on Aqar, Bayut, Wasalt, Haraj and others inside Dira's own list, through Google's official search element. Put the search engine's id in `GOOGLE` at the top of `site/app.js`; while it is empty this part stays off.
+- `site/portals.html` and `site/portals.js`: listings on Aqar, Bayut, Wasalt, Haraj and others inside Dira's own list, through Google's official search element. Put the search engine's id in `GOOGLE` at the top of `site/app.js`; while it is empty this part stays off. The engine belongs to the owner's Google account (programmablesearchengine.google.com). Never test it with a script: Google answers bursts with a robot check, so the tests here block it.
 - `.github/workflows/update.yml`: runs all of the above every hour and publishes.
 
 Run it locally:

@@ -1,6 +1,6 @@
-// Dira: everything runs in the browser. No server and no tracking of its own.
+// Dira: everything runs in the browser. No server and no tracking of its own. Only the Google part (portals.html) talks to Google.
 // The id of a Google Programmable Search Engine that covers the portals (not a secret). Empty: that part stays off.
-const GOOGLE = "";
+const GOOGLE = "b5cae85ef4bbe4b36";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
@@ -30,7 +30,7 @@ const T = {
     say: "Or type it: 3 bed apartment in Al Malqa under 90k", place: "City or district", map: "Map", list: "List",
     newest: "newest", cheap: "lowest price", dear: "highest price", ppm: "lowest price per m²", big: "largest", deal: "furthest below average rent",
     results: (n) => `${n} ${n === "1" ? "place" : "places"}`, updated: (t) => `Updated ${t}`, area: "Only this map area, clear", isNew: "New",
-    portals: "From Aqar, Bayut, Wasalt, Haraj and more, found by Google", allPortals: "Show all of these", fewer: "Show fewer", live: "Live here", beside: "Live beside", liveNav: "The same search on other sites", loading: (s) => `Loading ${s}'s own page`, newTab: "New tab", backMap: "Map",
+    portals: "On the big sites, found by Google", askThere: "Price on their page", allSites: "All", portalsNone: "Google found no single home for this search there. Try another site.", allPortals: "Show all of these", fewer: "Show fewer", live: "Live here", beside: "Live beside", liveNav: "The same search on other sites", loading: (s) => `Loading ${s}'s own page`, newTab: "New tab", backMap: "Map",
     whole: "Their own live page", left: (l) => `Their own live page. Set the ${l} there`, front: "Their own front page", save: "Save", unsave: "Remove from saved", share: "Copy link", copied: "Link copied", noPrice: "Price not listed",
     year: "a year", month: "a month", day: "a day", from: "from ", beds: (n) => `${n} bed`, m2: "m²", on: "On", also: "also on", open: "Open on",
     below: (p, w) => `${p}% below average rent in ${w}`, above: (p, w) => `${p}% above average rent in ${w}`, around: (w) => `Around the average rent in ${w}`,
@@ -44,7 +44,7 @@ const T = {
     say: "أو اكتبها: شقة ٣ غرف في الملقا أقل من ٩٠ ألف", place: "المدينة أو الحي", map: "الخريطة", list: "القائمة",
     newest: "الأحدث", cheap: "الأقل سعراً", dear: "الأعلى سعراً", ppm: "الأقل لسعر المتر", big: "الأكبر مساحة", deal: "الأقل عن متوسط الإيجار",
     results: (n) => `${n} عقار`, updated: (t) => `آخر تحديث ${t}`, area: "ضمن نطاق الخريطة فقط، إلغاء", isNew: "جديد",
-    portals: "من عقار وبيوت وواصلت وحراج وغيرها، عبر بحث Google", allPortals: "عرض كل هذه النتائج", fewer: "عرض أقل", live: "مباشر هنا", beside: "مباشر بجانبك", liveNav: "البحث نفسه في مواقع أخرى", loading: (s) => `جارٍ فتح صفحة ${s}`, newTab: "تبويب جديد", backMap: "الخريطة",
+    portals: "في المواقع الكبرى، عبر بحث Google", askThere: "السعر في صفحتهم", allSites: "الكل", portalsNone: "لم يجد Google عقاراً لهذا البحث هناك. جرّب موقعاً آخر.", allPortals: "عرض كل هذه النتائج", fewer: "عرض أقل", live: "مباشر هنا", beside: "مباشر بجانبك", liveNav: "البحث نفسه في مواقع أخرى", loading: (s) => `جارٍ فتح صفحة ${s}`, newTab: "تبويب جديد", backMap: "الخريطة",
     whole: "صفحتهم مباشرة", left: (l) => `صفحتهم مباشرة. حدد هناك: ${l}`, front: "صفحتهم الرئيسية", save: "حفظ", unsave: "إزالة من المحفوظات", share: "نسخ الرابط", copied: "تم نسخ الرابط", noPrice: "السعر غير مذكور",
     year: "سنوياً", month: "شهرياً", day: "يومياً", from: "من ", beds: (n) => `${n} غرف`, m2: "م²", on: "على", also: "وأيضاً على", open: "افتح في",
     below: (p, w) => `أقل بنسبة ${p}% من متوسط الإيجار في ${w}`, above: (p, w) => `أعلى بنسبة ${p}% من متوسط الإيجار في ${w}`, around: (w) => `قريب من متوسط الإيجار في ${w}`,
@@ -435,32 +435,48 @@ function others() {
 const WIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2zM9 3.5v9"/></svg>';
 let live = "", frames = new Map(), side = null, sideId = "", sideUrl = "", follow, waiting;
 /* ---------- the big portals, in the list ---------- */
-let portalsOpen = false, portalsSize = {}, asking;
+let portal = "", portalsOpen = false, portalsSize = {}, asking;
+const PORTALS = ["aqar", "bayut", "wasalt", "property-finder"];
+// Google is asked for pages of single homes. Each site marks those in its own way: in the address, or by a singular title.
 function portalQuery() {
-  const ar = lang === "ar", ty = TYPE[q.type], c = q.city && D.cities[q.city], pl = q.place >= 0 && D.places[q.place], rent = q.purpose === "rent";
-  return (ar ? [ty ? ty[3] : "عقارات", rent ? "للإيجار" : q.purpose === "sale" ? "للبيع" : "", q.beds && `${q.beds} غرف`, pl && `حي ${pl[2]}`, c ? c[0] : !pl && "السعودية"]
-    : [q.beds && `${q.beds} bedroom`, ty ? ty[1] : "property", rent ? "for rent" : q.purpose === "sale" ? "for sale" : "", pl && (pl[1] || pl[2]), c ? c[1] : !pl && "Saudi Arabia"]).filter(Boolean).join(" ");
+  const ty = TYPE[q.type], c = q.city && D.cities[q.city], pl = q.place >= 0 && D.places[q.place], act = { rent: ["للإيجار", "for rent"], sale: ["للبيع", "for sale"] }[q.purpose];
+  const title = [ty?.[2], act ? act[0] : !ty && "للبيع"].filter(Boolean).join(" "), words = [title, q.beds && `${q.beds} غرف`, pl && `حي ${pl[1]}`, c && c[0]].filter(Boolean).join(" ");
+  const en = [ty ? ty[1] : "property", act?.[1], q.beds && `${q.beds} bedrooms`, pl && (pl[2] || pl[1]), c ? c[1] : "Saudi Arabia"].filter(Boolean).join(" "), mine = lang === "ar" ? words : en;
+  return { aqar: `${words} site:sa.aqar.fm intitle:"${title}"`, bayut: `${mine} site:www.bayut.sa inurl:details`, wasalt: `${mine} site:wasalt.sa inurl:property`, "property-finder": `${words} site:www.propertyfinder.sa intitle:"${title}"` }[portal]
+    || `${words} (intitle:"${title} في"${ty && act ? ` OR intitle:"${ty[1]} ${act[1]}"` : ""})`;
+}
+function tellPortals() {
+  const w = (k) => t(k);
+  $("#portalsFrame").contentWindow.search?.({ query: portalQuery(), lang, purpose: q.purpose, max: q.max, beds: q.beds, words: { year: w("year"), month: w("month"), day: w("day"), m2: w("m2"), on: w("on"), beds: t("beds", "{n}"), price: lang === "ar" ? "{n} ريال" : "SAR {n}", ask: t("askThere") } });
 }
 function askPortals() {
   if (!GOOGLE) return;
   clearTimeout(asking);
   if (savedOnly) { $("#portals").hidden = true; return; }
   asking = setTimeout(() => {
-    const f = $("#portalsFrame");
-    window.diraSites ??= Object.fromEntries(S.filter((s) => s.site).map((s) => [s.site.replace(/^www\./, ""), lang === "ar" && s.ar ? s.ar : s.name]));
+    const f = $("#portalsFrame"), name = (id) => { const i = S.findIndex((s) => s.id === id); return srcName(i); };
+    window.diraSites = Object.fromEntries(S.map((s, i) => [s.site?.replace(/^www\./, ""), srcName(i)]).filter((x) => x[0]));
     f.title = $("#portalsName").textContent = t("portals");
-    if (!f.src) f.src = `portals.html?id=${encodeURIComponent(GOOGLE)}`;
-    else f.contentWindow.search?.(portalQuery(), lang);
+    $("#portalsPick").innerHTML = ["", ...PORTALS].map((id) => `<button type="button" data-portal="${id}" aria-pressed="${portal === id}">${id ? esc(name(id)) : t("allSites")}</button>`).join("");
+    const src = `portals.html?id=${encodeURIComponent(GOOGLE)}&hl=${lang}`;
+    if (f.getAttribute("src") !== src) f.src = src;
+    else tellPortals();
   }, 700);
 }
-window.diraPortalsReady = () => $("#portalsFrame").contentWindow.search(portalQuery(), lang);
+window.diraPortalsReady = tellPortals;
 window.diraPortals = (size) => {
   portalsSize = size;
-  $("#portals").hidden = !size.rows || savedOnly;
-  $("#portalsFrame").style.height = `${Math.ceil(portalsOpen || !size.fourth ? size.height : size.fourth)}px`;
+  if ((size.rows || size.check) && $("#portals").hidden && !savedOnly) {
+    $("#portals").hidden = false;                                      // stays put afterwards, so another site can be picked
+    setTimeout(() => $("#portalsFrame").contentWindow.fit(), 60);      // sizes are only real once it is on screen
+  }
+  $("#portalsNone").hidden = !!(size.rows || size.check);
+  $("#portalsNone").textContent = t("portalsNone");
+  $("#portalsFrame").style.height = size.rows || size.check ? `${Math.ceil(portalsOpen || !size.fourth ? size.height : size.fourth)}px` : "0";
   $("#portalsMore").hidden = !(size.fourth && size.height > size.fourth + 8);
   $("#portalsMore").textContent = t(portalsOpen ? "fewer" : "allPortals");
 };
+$("#portalsPick").addEventListener("click", (e) => { const b = e.target.closest("[data-portal]"); if (b) { portal = b.dataset.portal; askPortals(); } });
 $("#portalsMore").addEventListener("click", () => { portalsOpen = !portalsOpen; window.diraPortals(portalsSize); });
 function drawLive() {
   const all = others(), here = all.filter((h) => h.embed), out = all.filter((h) => !h.embed), nav = $("#live"), at = [...nav.children].map((x) => x.scrollLeft);
@@ -527,6 +543,7 @@ function showSources() {
     ${table(ar ? "صفحتهم مباشرة في نافذة بجانبك" : "Their own live page, in a window beside Dira", g.hand, (s) => why[s.why])}
     ${table(ar ? "لا إعلانات قابلة للقراءة حالياً" : "Checked, nothing readable right now", g.quiet, () => (ar ? "نعيد المحاولة كل ساعة" : "Tried again every hour"))}
     ${table(ar ? "لم نتأكد من موقع رسمي" : "No official website confirmed", g.none, () => "")}
+    ${GOOGLE ? `<p style="margin-top:22px">${ar ? "قسم «في المواقع الكبرى» نتائج من بحث Google، لا نجمعها ولا نحفظها. يصل بحثك في هذا القسم إلى Google، وقد يعرض إعلاناته." : "The “On the big sites” part shows Google search results. We don't collect or store them. Google receives your search for that part and may show its own ads."}</p>` : ""}
     <p style="margin-top:22px">${ar ? "تملك أحد هذه المواقع وتريد تعديلاً أو إزالة؟" : "Run one of these sites and want something changed or removed?"} <a href="https://github.com/hmmansami/dira/issues/new" target="_blank" rel="noopener noreferrer">${ar ? "أخبرنا هنا" : "Tell us here"}</a>${ar ? "، وتختفي الإعلانات مع التحديث التالي." : " and its listings go with the next update."}</p>
     <p>${ar ? "الأسعار الحكومية: وزارة العدل والهيئة العامة للعقار، رخصة البيانات المفتوحة. أسماء الأحياء والخريطة: © مساهمو OpenStreetMap." : "Government prices: Ministry of Justice and Real Estate General Authority, KSA Open Data License. District names and map: © OpenStreetMap contributors."}</p>`);
 }
