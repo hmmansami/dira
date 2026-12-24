@@ -29,7 +29,7 @@ UA = "PropertyIndexBot/1.0 (respects robots.txt)"
 PER_SITE = 4          # simultaneous requests to one site
 GAP = 0.25            # seconds between request starts to one site
 RECHECK_DAYS = 7      # re-read a page about this often even if the sitemap gives no change date
-PARSER = 2            # raise this when extract.py changes, and every page is read again
+PARSER = 3            # raise this when extract.py changes, and every page is read again
 GRACE_DAYS = 3        # keep listings this long when a site is unreachable
 GENERIC = r"/(projects?|propert(?:y|ies)|units?|developments?|communities|portfolio|compounds|المشاريع|مشاريع|مشروع|مشاريعنا|عقارات)/[^/?]+/?$"
 

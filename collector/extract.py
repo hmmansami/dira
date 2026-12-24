@@ -141,6 +141,7 @@ def purpose_of(*texts):
 
 MONTHLY = re.compile(r"(?im)^(?:monthly|شهري)\s*\n\s*(?:SAR\s*)?([\d,]{4,})|Rent for SAR ([\d,]{4,})\s*\n\s*month")
 TERM = re.compile(r"^(monthly|quarterly|semi-annual|annual|شهري|ربع سنوي|نصف سنوي|سنوي)$", re.I)
+ROOM_LABEL = re.compile(r"(?im)^(\d{1,2})\n(غرف(?: ال?نوم)?|bedrooms?|دورات (?:ال)?مياه|الحمامات|bathrooms?)\n(?=\d)")
 ANNUAL = re.compile(r"(?im)^(?:annual|سنوي)\s*\n\s*(?:SAR\s*)?([\d,]{4,})|Rent for SAR ([\d,]{4,})\s*\n\s*annual")
 
 
@@ -251,6 +252,10 @@ def extract(page, url, src):
         area = next((v for v in map(num, options) if v and v >= 25), None)
     r["area"] = round(area, 1) if area and 12 <= area <= 5_000_000 else None
 
+    # Sites marked `above` print "4 / Bedrooms / 3 / Bathrooms" down the page: join each number to the label under it.
+    if src.get("above"):
+        text = ROOM_LABEL.sub(r"\1 \2\n", text)
+
     def rooms(keys, pats):
         for n in nodes:
             for k in keys:
@@ -270,7 +275,7 @@ def extract(page, url, src):
                        r"(?<![\d.,])(\d{1,2})\s*(?:-?\s*bed(?:room)?s?|br\b|غرف|غرفة نوم|غرفه)"))
     r["baths"] = rooms(("numberOfBathroomsTotal", "numberOfFullBathrooms", "numberOfBathrooms"),
                        (r"(?<!\d )(?:دورات المياه|عدد الحمامات|عدد دورات المياه|bathrooms?)\s*[:/\-]?\s*\n?\s*(\d{1,2})(?!\d|,\d)",
-                        r"(?<![\d.,])(\d{1,2})\s*(?:bath(?:room)?s?|دورات مياه|دورة مياه|حمام)"))
+                        r"(?<![\d.,])(\d{1,2})\s*(?:bath(?:room)?s?|دورات (?:ال)?مياه|دورة مياه|حمام)"))
     if r["type"] in ("land", "warehouse", "shop"):
         r["beds"] = r["baths"] = None
 

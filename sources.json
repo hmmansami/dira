@@ -405,7 +405,8 @@
   "category": "company",
   "site": "alabannq.com",
   "tier": "index",
-  "include": "^/en/property/[^/]+/?$"
+  "include": "^/en/property/[^/]+/?$",
+  "above": true
  },
  {
   "id": "al-smsam-real-estate",
@@ -502,7 +503,8 @@
   "category": "company",
   "site": "abeea.com.sa",
   "tier": "index",
-  "include": "^/ar/property/[^/]+/?$"
+  "include": "^/ar/property/[^/]+/?$",
+  "above": true
  },
  {
   "id": "abraj-al-sharqiah",
@@ -526,7 +528,8 @@
   "category": "company",
   "site": "www.amaall.com",
   "tier": "index",
-  "include": "^/projects/[^/]+/?$"
+  "include": "^/projects/[^/]+/?$",
+  "above": true
  },
  {
   "id": "saudi-arabia-sotheby-s-international-realty",
@@ -938,7 +941,8 @@
   "site": "almuhanad.com",
   "tier": "index",
   "include": "^/property/[^/]+/?$",
-  "city": "jeddah"
+  "city": "jeddah",
+  "above": true
  },
  {
   "id": "masar-jeddah",
@@ -981,7 +985,8 @@
   "site": "tilalre.com",
   "tier": "index",
   "kind": "project",
-  "include": "^/property/[^/]+/?$"
+  "include": "^/property/[^/]+/?$",
+  "above": true
  },
  {
   "id": "avior",
