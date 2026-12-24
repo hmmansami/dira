@@ -139,6 +139,11 @@ def purpose_of(*texts):
     return None
 
 
+MONTHLY = re.compile(r"(?im)^(?:monthly|شهري)\s*\n\s*(?:SAR\s*)?([\d,]{4,})|Rent for SAR ([\d,]{4,})\s*\n\s*month")
+TERM = re.compile(r"^(monthly|quarterly|semi-annual|annual|شهري|ربع سنوي|نصف سنوي|سنوي)$", re.I)
+ANNUAL = re.compile(r"(?im)^(?:annual|سنوي)\s*\n\s*(?:SAR\s*)?([\d,]{4,})|Rent for SAR ([\d,]{4,})\s*\n\s*annual")
+
+
 def extract(page, url, src):
     """Return a dict of facts, or None when the page is not a usable, live listing."""
     path = unquote(url)
@@ -154,8 +159,8 @@ def extract(page, url, src):
     start = 0
     if h1:
         for i, l in enumerate(lines):
-            if l and (l in h1 or h1 in l) and len(l) > 4:
-                start = i
+            if l and (l in h1 or h1 in l) and len(l) > 4 and not (src.get("top") and start):
+                start = i           # the last title is closest to the facts, except on sites marked `top`
     def section(ls):
         for i, l in enumerate(ls[6:160], 6):
             if CUT.search(l) and len(l) < 60:
@@ -175,7 +180,7 @@ def extract(page, url, src):
     # A dead listing never reaches the index.
     if any("SoldOut" in str(n.get("availability", "")) or "Discontinued" in str(n.get("availability", "")) for n in nodes):
         return None
-    top = [l for l in body[:30] if len(l) < 70]
+    top = [l for i, l in enumerate(body[:30]) if len(l) < 70 and not (i and TERM.search(body[i - 1]))]
     if any(GONE.search(l) for l in top) and not any(re.search(r"^(available|متاحة?)$", l, re.I) for l in top):
         return None
 
@@ -186,7 +191,11 @@ def extract(page, url, src):
     r = {"url": url, "kind": "project" if project else "unit"}
 
     heads = (h1, ld_name, title, path, desc)
-    r["type"] = first_type(*heads, text[:600])
+    r["type"] = first_type(*heads) or first_type(text[:600])
+    if project and r["type"] == "shop" and first_type(h1, ld_name, title, path) != "shop":
+        r["type"] = None        # "معرض" in the body is usually the photo gallery
+    if src.get("types") and r["type"] not in src["types"]:
+        r["type"] = src.get("type")
     r["purpose"] = src.get("purpose") or purpose_of(*heads, text[:500]) or ("sale" if project else None)
 
     # Price
@@ -205,6 +214,14 @@ def extract(page, url, src):
             if found:
                 price = min(found) if project else found[0]
                 break
+    # A table of monthly, quarterly and yearly payments: take the yearly one, or the monthly one when it is the only offer.
+    stated = None
+    if r["purpose"] == "rent":
+        for pattern, per in ((ANNUAL, "year"), (MONTHLY, "month")):
+            m = pattern.search(text)
+            if m:
+                price, stated = num(m.group(1) or m.group(2)), per
+                break
     r["price"] = round(price) if price and price >= 500 else None
 
     blob = f"{title} {desc} {text[:1500]}"
@@ -216,6 +233,7 @@ def extract(page, url, src):
         if near and not yearly and r["price"]:
             word = near.group(1).lower()
             r["period"] = "month" if re.search("شهر|month", word) else "day"
+        r["period"] = stated or r["period"]
 
     # Area
     area = None
@@ -248,10 +266,10 @@ def extract(page, url, src):
         return None
 
     r["beds"] = rooms(("numberOfBedrooms", "numberOfRooms"),
-                      (r"(?:غرف النوم|عدد الغرف|عدد غرف النوم|bedrooms?|rooms)\s*[:/\-]?\s*\n?\s*(\d{1,2})(?!\d|,\d)",
+                      (r"(?<!\d )(?:غرف النوم|عدد الغرف|عدد غرف النوم|bedrooms?|(?<!bed)rooms)\s*[:/\-]?\s*\n?\s*(\d{1,2})(?!\d|,\d)",
                        r"(?<![\d.,])(\d{1,2})\s*(?:-?\s*bed(?:room)?s?|br\b|غرف|غرفة نوم|غرفه)"))
     r["baths"] = rooms(("numberOfBathroomsTotal", "numberOfFullBathrooms", "numberOfBathrooms"),
-                       (r"(?:دورات المياه|عدد الحمامات|عدد دورات المياه|bathrooms?)\s*[:/\-]?\s*\n?\s*(\d{1,2})(?!\d|,\d)",
+                       (r"(?<!\d )(?:دورات المياه|عدد الحمامات|عدد دورات المياه|bathrooms?)\s*[:/\-]?\s*\n?\s*(\d{1,2})(?!\d|,\d)",
                         r"(?<![\d.,])(\d{1,2})\s*(?:bath(?:room)?s?|دورات مياه|دورة مياه|حمام)"))
     if r["type"] in ("land", "warehouse", "shop"):
         r["beds"] = r["baths"] = None
@@ -324,7 +342,7 @@ def extract(page, url, src):
                 break
         if re.search(r"\btest(ing)?\b", name, re.I):
             return None
-        if r["area"] and r["area"] > 1500:
+        if src.get("noarea") or r["area"] and r["area"] > 1500:
             r["area"] = None        # the whole development, not a home in it
         r["name"] = name[:80]
         return r if city and 2 < len(name) else None

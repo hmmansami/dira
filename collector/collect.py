@@ -45,7 +45,8 @@ class Browser:
         self.deadline = deadline
         self.left, self.pw, self.ctx, self.lock, self.sem = budget, None, None, asyncio.Lock(), asyncio.Semaphore(8)
 
-    async def html(self, url):
+    async def html(self, url, settle=250, more=""):
+        """The page as a visitor sees it. `more` is the text of a "load more" button to press until the list is complete."""
         async with self.sem:
             if self.left <= 0 or time.monotonic() > self.deadline:
                 return None
@@ -64,8 +65,15 @@ class Browser:
             page = await self.ctx.new_page()
             try:
                 await page.goto(url, wait_until="domcontentloaded", timeout=9000)
-                await page.wait_for_function("document.body.innerText.length > 350", timeout=5000)
-                await page.wait_for_timeout(250)
+                await page.wait_for_function("document.body.innerText.length > 350 && !/جارٍ التحميل/.test(document.body.innerText)", timeout=6000)
+                await page.wait_for_timeout(settle)
+                for _ in range(60 if more else 0):
+                    button = page.get_by_text(more, exact=True).first
+                    try:
+                        await button.click(timeout=5000)      # waits while the next part of the list loads
+                        await page.wait_for_timeout(400)
+                    except Exception:
+                        break                                 # the button is gone: that was the whole list
                 return await page.content()
             except Exception:
                 return ""           # tried and found nothing: do not try again until the next recheck
@@ -159,7 +167,7 @@ def sitemap_text(r):
     return b.decode("utf8", "ignore")
 
 
-async def discover(site):
+async def discover(site, browser):
     """All listing URLs the site publishes, with their change dates."""
     src, base = site.src, f"https://{site.src['site']}"
     r = await site.get(base + "/robots.txt", check=False)
@@ -174,7 +182,8 @@ async def discover(site):
         p = urlparse(u)
         path = unquote(p.path + ("?" + p.query if p.query else ""))
         if include.search(path):
-            found[u] = mod
+            found[u.split("?")[0] if src.get("strip") else u] = mod
+            return True
 
     while queue and len(seen) < 80:
         batch = [u for u in dict.fromkeys(queue) if u not in seen][:PER_SITE]
@@ -200,10 +209,17 @@ async def discover(site):
                     keep(urljoin(base + "/", loc), mod.group(1).strip()[:25] if mod else "")
     for s in src.get("seeds", []) if len(found) < 3 else []:
         r = await site.get(base + s)
-        for href in re.findall(r'href=["\']([^"\'#]+)', r.text) if r else []:
-            u = urljoin(str(r.url), href.replace("&amp;", "&"))
-            if urlparse(u).netloc.replace("www.", "") == src["site"].replace("www.", ""):
-                keep(u)
+
+        def links(page):
+            hits = 0
+            for href in re.findall(r'href=["\']([^"\'#]+)', page):
+                u = urljoin(str(r.url), href.replace("&amp;", "&"))
+                if urlparse(u).netloc.replace("www.", "") == src["site"].replace("www.", ""):
+                    hits += bool(keep(u))
+            return hits
+        # A list drawn by JavaScript has no links in it until a browser has run the page.
+        if r and (not links(r.text) or src.get("more")):
+            links(await browser.html(str(r.url), 2500, src.get("more", "")) or "")
     # One language only, so a bilingual site is not counted twice.
     if "include" not in src:
         paths = {u: unquote(urlparse(u).path) for u in found}
@@ -219,7 +235,7 @@ async def collect(client, src, old, deadline, pool, browser):
     mine = {u: s for u, s in old.items() if s["src"] == src["id"]}
     info = {"id": src["id"], "status": "ok", "found": 0, "fetched": 0, "live": 0}
     try:
-        found = await discover(site)
+        found = await discover(site, browser)
         info["found"] = len(found)
         if not found or (site.errors and len(found) < len(mine) / 2):
             raise Refused               # the site's list did not load properly: keep what we had for now
@@ -261,7 +277,29 @@ async def collect(client, src, old, deadline, pool, browser):
         info["status"] = f"refused {site.code}"
     info["live"] = sum(bool(s["rec"]) for s in state.values())
     info["seconds"] = round(time.monotonic() - t0)
+    if info["status"] == "ok":
+        info["at"] = now
     return state, info
+
+
+async def framing(client, srcs, old):
+    """Which sites allow their page to be shown inside another. Asked once a day, and their answer is final."""
+    out, now = dict(old), time.time()
+
+    async def ask(s):
+        if now - out.get(s["id"], {}).get("at", 0) < 72000:
+            return
+        try:
+            r = await client.get(f"https://{s['site']}/")
+        except httpx.HTTPError:
+            return
+        if r.status_code != 200:
+            return                      # no answer today: keep the last one
+        rule = re.search(r"frame-ancestors([^;]*)", r.headers.get("content-security-policy", ""), re.I)
+        no = "x-frame-options" in r.headers or (rule and "*" not in rule[1].split())
+        out[s["id"]] = {"ok": not no, "at": int(now)}
+    await asyncio.gather(*(ask(s) for s in srcs if s.get("embed")))
+    return out
 
 
 async def main():
@@ -270,10 +308,13 @@ async def main():
     ap.add_argument("--render", type=int, default=400, help="most pages to draw in a browser per run")
     ap.add_argument("--only", default="", help="comma separated source ids")
     a = ap.parse_args()
-    srcs = [s for s in json.loads((ROOT / "sources.json").read_text("utf8")) if s["tier"] in ("index", "facts")]
+    everything = json.loads((ROOT / "sources.json").read_text("utf8"))
+    srcs = [s for s in everything if s["tier"] in ("index", "facts")]
     only = set(filter(None, a.only.split(",")))
     old = json.loads(gzip.decompress(STATE.read_bytes())) if STATE.exists() else {"pages": {}, "sources": {}}
-    run = [s for s in srcs if not only or s["id"] in only]
+    # `every`: a list that is costly for the site to produce is read that many hours apart.
+    rested = lambda s: time.time() - old["sources"].get(s["id"], {}).get("at", 0) > s.get("every", 0) * 3600 - 1200
+    run = [s for s in srcs if (s["id"] in only if only else rested(s))]
     deadline = time.monotonic() + a.minutes * 60
     limits = httpx.Limits(max_connections=160, max_keepalive_connections=80)
     async with httpx.AsyncClient(headers={"User-Agent": UA, "Accept-Language": "ar,en;q=0.8"}, timeout=25,
@@ -282,6 +323,7 @@ async def main():
         with ProcessPoolExecutor(4) as pool:
             results = await asyncio.gather(*(collect(client, s, old["pages"], deadline, pool, browser) for s in run), return_exceptions=True)
         await browser.close()
+        frames = await framing(client, everything, old.get("frames", {}))
     live_ids = {s["id"] for s in srcs}
     ran = set()
     pages, report = {}, dict(old["sources"])
@@ -293,7 +335,7 @@ async def main():
         pages.update(res[0])
         report[s["id"]] = res[1]
     pages.update({u: p for u, p in old["pages"].items() if p["src"] not in ran and p["src"] in live_ids})
-    out = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pages": pages, "sources": report}
+    out = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pages": pages, "sources": report, "frames": frames}
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode(), 6))
     for s in run:

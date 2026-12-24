@@ -28,10 +28,11 @@ const T = {
     say: "Or type it: 3 bed apartment in Al Malqa under 90k", place: "City or district", map: "Map", list: "List",
     newest: "newest", cheap: "lowest price", dear: "highest price", ppm: "lowest price per m²", big: "largest", deal: "furthest below average rent",
     results: (n) => `${n} ${n === "1" ? "place" : "places"}`, updated: (t) => `Updated ${t}`, area: "Only this map area, clear", isNew: "New",
-    carry: (n) => `Run this search on ${n} other sites`, save: "Save", unsave: "Remove from saved", share: "Copy link", copied: "Link copied", noPrice: "Price not listed",
+    live: "Live here", beside: "Live beside", liveNav: "The same search on other sites", loading: (s) => `Loading ${s}'s own page`, newTab: "New tab", backMap: "Map",
+    whole: "Their own live page", left: (l) => `Their own live page. Set the ${l} there`, front: "Their own front page", save: "Save", unsave: "Remove from saved", share: "Copy link", copied: "Link copied", noPrice: "Price not listed",
     year: "a year", month: "a month", day: "a day", from: "from ", beds: (n) => `${n} bed`, m2: "m²", on: "On", also: "also on", open: "Open on",
     below: (p, w) => `${p}% below average rent in ${w}`, above: (p, w) => `${p}% above average rent in ${w}`, around: (w) => `Around the average rent in ${w}`,
-    none: "Nothing matches all of that", noneHelp: "Loosen one part of the sentence, or run the same search on the sites that keep their listings to themselves.", clear: "Clear the search",
+    none: "Nothing matches all of that", noneHelp: "Loosen one part of the sentence, or see what other sites have right now.", clear: "Clear the search",
     named: (s) => `Projects and sites named “${s}”`, unknown: (s) => `No place, type or project matches “${s}”. Try a city, a district or a price.`,
     noSaved: "Nothing saved yet", noSavedHelp: "Tap the bookmark on any listing to keep it here on this device.",
   },
@@ -41,10 +42,11 @@ const T = {
     say: "أو اكتبها: شقة ٣ غرف في الملقا أقل من ٩٠ ألف", place: "المدينة أو الحي", map: "الخريطة", list: "القائمة",
     newest: "الأحدث", cheap: "الأقل سعراً", dear: "الأعلى سعراً", ppm: "الأقل لسعر المتر", big: "الأكبر مساحة", deal: "الأقل عن متوسط الإيجار",
     results: (n) => `${n} عقار`, updated: (t) => `آخر تحديث ${t}`, area: "ضمن نطاق الخريطة فقط، إلغاء", isNew: "جديد",
-    carry: (n) => `نفّذ البحث نفسه في ${n} موقعاً آخر`, save: "حفظ", unsave: "إزالة من المحفوظات", share: "نسخ الرابط", copied: "تم نسخ الرابط", noPrice: "السعر غير مذكور",
+    live: "مباشر هنا", beside: "مباشر بجانبك", liveNav: "البحث نفسه في مواقع أخرى", loading: (s) => `جارٍ فتح صفحة ${s}`, newTab: "تبويب جديد", backMap: "الخريطة",
+    whole: "صفحتهم مباشرة", left: (l) => `صفحتهم مباشرة. حدد هناك: ${l}`, front: "صفحتهم الرئيسية", save: "حفظ", unsave: "إزالة من المحفوظات", share: "نسخ الرابط", copied: "تم نسخ الرابط", noPrice: "السعر غير مذكور",
     year: "سنوياً", month: "شهرياً", day: "يومياً", from: "من ", beds: (n) => `${n} غرف`, m2: "م²", on: "على", also: "وأيضاً على", open: "افتح في",
     below: (p, w) => `أقل بنسبة ${p}% من متوسط الإيجار في ${w}`, above: (p, w) => `أعلى بنسبة ${p}% من متوسط الإيجار في ${w}`, around: (w) => `قريب من متوسط الإيجار في ${w}`,
-    none: "لا يوجد عقار يطابق كل ذلك", noneHelp: "خفّف أحد شروط الجملة، أو نفّذ البحث نفسه في المواقع التي لا تسمح بفهرسة إعلاناتها.", clear: "مسح البحث",
+    none: "لا يوجد عقار يطابق كل ذلك", noneHelp: "خفّف أحد شروط الجملة، أو شاهد المتاح الآن في المواقع الأخرى.", clear: "مسح البحث",
     named: (s) => `مشاريع ومواقع باسم «${s}»`, unknown: (s) => `لا يوجد حي أو نوع أو مشروع باسم «${s}». جرّب مدينة أو حياً أو سعراً.`,
     noSaved: "لا توجد محفوظات بعد", noSavedHelp: "اضغط علامة الحفظ على أي إعلان ليبقى هنا على هذا الجهاز.",
   },
@@ -253,12 +255,12 @@ function run({ map = true, fit = true } = {}) {
   if (hits.length) grow();
   else {
     const s = savedOnly && !saved.size;
-    list.innerHTML = `<div class="empty"><h2>${t(s ? "noSaved" : "none")}</h2><p>${t(s ? "noSavedHelp" : "noneHelp")}</p>${s ? "" : `<button type="button" id="clear">${t("clear")}</button>`}</div>`;
+    list.innerHTML = `<div class="empty"><h2>${t(s ? "noSaved" : "none")}</h2><p>${t(s ? "noSavedHelp" : "noneHelp")}</p>${s ? "" : `<button type="button" id="clear">${t("clear")}</button> ${others().filter((h) => h.embed && h.exact).slice(0, 2).map((h) => `<button type="button" data-live="${h.id}">${esc(h.name)}</button>`).join(" ")}`}</div>`;
   }
   $("#count").innerHTML = `${t("results", nf(hits.length))}<small>${esc(t("updated", ago(D.at)))}</small>`;
   $("#heard").textContent = q.text ? t(hits.length ? "named" : "unknown", $("#say").value.trim()) : "";
   $("#areaBtn").hidden = !box;
-  $("#handoffBtn").textContent = t("carry", handoffs().length);
+  drawLive();
   $("#savedBtn").textContent = `${t("saved")}${saved.size ? ` ${saved.size}` : ""}`;
   $("#savedBtn").setAttribute("aria-pressed", savedOnly);
   const p = new URLSearchParams();
@@ -376,54 +378,115 @@ function openSheet(id) {
   light(id);
 }
 
-/* ---------- carry the search to sites that do not allow indexing ---------- */
-function handoffs() {
+/* ---------- the same search, live on the sites that do not allow indexing ----------
+   Nothing is copied. Sites that permit framing show their own page inside Dira; the rest open in one window beside it.
+   Both follow the search as it changes. */
+const PF = {   // Property Finder's own address names, by city: [region, city name, districts]
+  riyadh: ["ar-riyadh", "riyadh", "al-andalus al-dhubbat al-falah al-hamra al-izdihar al-janadriyah al-mahdiyah al-malaz al-manar al-marwah al-masif al-mathar al-mughrazat al-murabba al-mutamarat al-nadwah al-olaya al-raed al-sahafah al-wadi al-wizarat al-yarmuk an-nada an-nafl an-nahdah ar-rabie ar-rimal as-safa as-sulaymaniyah at-taawun badr dhahrat-laban hittin irqah ishbiliyah jareer king-abdulaziz king-fahd king-faisal laban riyadh-al-aqiq riyadh-al-arid riyadh-al-khalij riyadh-al-malqa riyadh-al-muhammadiyah riyadh-al-munisiyah riyadh-al-nakhil riyadh-al-qirawan riyadh-al-quds riyadh-al-yasmin riyadh-an-narjis riyadh-ar-rawdah riyadh-qurtubah tuwaiq uqaz"],
+  jeddah: ["makkah-al-mukarramah", "jeddah", "jeddah-as-salamah jeddah-ar-rawdah jeddah-al-faisaliyah jeddah-an-nahdah jeddah-al-hamra jeddah-an-nuzhah as-safa jeddah-al-marwah jeddah-az-zahra al-sawari"],
+  dammam: ["eastern", "ad-dammam"], khobar: ["eastern", "al-khubar"], dhahran: ["eastern", "dhahran"], ahsa: ["eastern", "al-ahsa"],
+  makkah: ["makkah-al-mukarramah"], taif: ["makkah-al-mukarramah"], madinah: ["al-madinah-al-munawwarah"], yanbu: ["al-madinah-al-munawwarah"], jubail: ["eastern"], qatif: ["eastern"], diriyah: ["ar-riyadh"], kharj: ["ar-riyadh"],
+};
+function others() {
   const rent = q.purpose !== "sale", c = q.city && D.cities[q.city], en = c ? q.city : "", arCity = c ? c[0].replace("المكرمة", "").replace("المنورة", "").trim() : "";
   const slug = { khobar: "al-khobar", ahsa: "al-ahsa", kharj: "al-kharj" }[en] || en;
-  const plural = { apartment: "apartments", villa: "villas", land: "lands", building: "buildings", office: "offices", shop: "shops", floor: "floors" }[q.type];
-  const arPl = { apartment: "شقق", villa: "فلل", land: "أراضي", floor: "دور", building: "عمائر", office: "مكاتب", shop: "محلات", chalet: "استراحات", farm: "مزارع" }[q.type];
-  const e = (s) => s.split("/").map(encodeURIComponent).join("/");
-  const dealType = { apartment: "شقق_وغرف", villa: "فلل_وقصور", floor: "دور", land: "أراضي", building: "عمائر_وأبراج", shop: "محلات_ومعارض", farm: "مزارع_و_أحواش", chalet: "شاليهات_واستراحات" }[q.type] || "جميع_العقارات";
-  const pfRegion = { riyadh: "ar-riyadh", diriyah: "ar-riyadh", kharj: "ar-riyadh", jeddah: "makkah-al-mukarramah", makkah: "makkah-al-mukarramah", taif: "makkah-al-mukarramah", madinah: "al-madinah-al-munawwarah", yanbu: "al-madinah-al-munawwarah", dammam: "eastern", khobar: "eastern", dhahran: "eastern", jubail: "eastern", qatif: "eastern", ahsa: "eastern", abha: "asir", "khamis-mushait": "asir" }[en];
-  const harajCity = { riyadh: "الرياض", jeddah: "جده", makkah: "مكه", madinah: "المدينة", abha: "ابها" }[en] || (pfRegion === "eastern" ? "الشرقيه" : "");
+  const plural = { apartment: "apartments", villa: "villas" }[q.type];
+  const arPl = { apartment: "شقق", villa: "فلل", land: "أراضي", building: "عمائر", office: "مكاتب", shop: "محلات", chalet: "استراحات", farm: "مزارع" }[q.type];
+  const e = (s) => s.split("/").map(encodeURIComponent).join("/"), query = (o) => { const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join("&"); return s && `?${s}`; };
+  const dealType = { apartment: "شقق_وغرف", villa: "فلل_وقصور", floor: "دور", land: "أراضي", building: "عمائر_وأبراج", shop: "محلات_ومعارض", farm: "مزارع_و_أحواش", chalet: "شاليهات_واستراحات" }[q.type];
+  const harajCity = { riyadh: "الرياض", jeddah: "جده", makkah: "مكه", madinah: "المدينة", abha: "ابها" }[en] || (PF[en]?.[0] === "eastern" ? "الشرقيه" : "");
   const harajType = { apartment: ["شقق للايجار", "شقق للبيع"], villa: ["فلل للايجار", "فلل للبيع"], floor: ["ادوار للايجار", "دور للبيع"], land: ["اراضي للبيع", "اراضي للبيع"], building: ["عماره للايجار", "عمارة للبيع"],
-    shop: ["محلات للايجار", "محلات للتقبيل"], office: ["مكاتب للايجار", "مكاتب للايجار"], warehouse: ["مستودعات للايجار", "مستودعات للايجار"], chalet: ["استراحات للايجار", "استراحات للبيع"], farm: ["مزارع للبيع", "مزارع للبيع"], room: ["غرف للايجار", "غرف للايجار"] }[q.type]?.[rent ? 0 : 1] || "حراج العقار";
-  const exact = { ok: true }, home = { ok: false };
+    shop: ["محلات للايجار", "محلات للتقبيل"], office: ["مكاتب للايجار", "مكاتب للايجار"], warehouse: ["مستودعات للايجار", "مستودعات للايجار"], chalet: ["استراحات للايجار", "استراحات للبيع"], farm: ["مزارع للبيع", "مزارع للبيع"], room: ["غرف للايجار", "غرف للايجار"] }[q.type]?.[rent ? 0 : 1];
+  const [region, town, names] = PF[en] || [], pfType = plural || (q.type === "land" && !rent && region ? "land" : "properties");
+  const district = q.type === "apartment" && q.place >= 0 && names?.split(" ").find((n) => sound(n.replace(`${town}-`, "").replace(/-/g, " ")) === sound(D.places[q.place][2] || ""));
+  // Each entry: the address, then the parts of the search it carries.
   const all = {
-    aqar: ["https://sa.aqar.fm/" + e(`${arPl && q.type !== "floor" ? arPl : "عقارات"}${arPl && q.type !== "floor" ? (rent ? "-للإيجار" : "-للبيع") : ""}${c ? `/${c[0].replace(/ /g, "-")}` : ""}`), exact],
-    bayut: [`https://www.bayut.sa/en/${rent ? "to-rent" : "for-sale"}/${["apartments", "villas"].includes(plural) ? plural : "properties"}/${slug || "ksa"}/`, exact],
-    "property-finder": pfRegion && ["apartment", "villa"].includes(q.type) ? [`https://www.propertyfinder.sa/en/${rent ? "rent" : "buy"}/${pfRegion}/${plural}-for-${rent ? "rent" : "sale"}.html`, exact] : ["https://www.propertyfinder.sa/en/", home],
-    wasalt: [`https://wasalt.sa/en/${["apartments", "villas"].includes(plural) ? plural : "properties"}-for-${rent ? "rent" : "sale"}-in-${slug || "saudi-arabia"}`, exact],
-    haraj: ["https://haraj.com.sa/tags/" + encodeURIComponent(`${harajCity ? `${harajCity}_` : ""}${harajType}`), exact],
-    deal: ["https://dealapp.sa/ar/" + e(`السوق/الاعلانات/${arCity ? arCity.replace(/ /g, "_") : "عقارات_المملكة"}/${dealType}/${rent ? "للإيجار" : "للبيع"}`), exact],
-    rightcompound: rent ? [`https://rightcompound.com/compounds${["riyadh", "jeddah", "khobar"].includes(en) ? `/${en}` : ""}`, exact] : null,
-    compoundin: rent ? [`https://compoundin.com/compounds/${["riyadh", "jeddah", "khobar"].includes(en) ? en : ""}`, exact] : null,
+    deal: ["https://dealapp.sa/ar/" + e(`السوق/الاعلانات/${arCity ? arCity.replace(/ /g, "_") : "عقارات_المملكة"}/${dealType || "جميع_العقارات"}/${{ rent: "للإيجار", sale: "للبيع" }[q.purpose] || "بيع_و_إيجار"}`) + query({ maxPrice: q.max }), `city max ${dealType ? "type" : ""}`],
+    "property-finder": [`https://www.propertyfinder.sa/en/${rent ? "rent" : "buy"}/${region ? `${region}/` : ""}${pfType}-for-${rent ? "rent" : "sale"}${district || town ? `-${district || town}` : ""}.html${query({ "bdr[]": plural && q.beds, pt: q.max })}`,
+      `max ${plural || pfType === "land" ? "type" : ""} ${plural ? "beds" : ""} ${town ? "city" : ""} ${district ? "place" : ""}`],
+    compoundin: rent && [`https://compoundin.com/compounds${["riyadh", "jeddah", "khobar"].includes(en) ? `/${en}` : ""}`, `type ${["riyadh", "jeddah", "khobar"].includes(en) ? "city" : ""}`],
+    "saleh-property": (!en || en === "riyadh") && [`https://salehproperty.com/Properties/${rent ? "Rent" : "Sale"}?PageNo=1`, "city"],
+    aqar: ["https://sa.aqar.fm/" + e(`${arPl ? `${arPl}${rent ? "-للإيجار" : "-للبيع"}` : "عقارات"}${c ? `/${c[0].replace(/ /g, "-")}` : ""}`), `city ${arPl ? "type" : ""}`],
+    bayut: [`https://www.bayut.sa/en/${rent ? "to-rent" : "for-sale"}/${plural || "properties"}/${slug || "ksa"}/`, `city ${plural ? "type" : ""}`],
+    wasalt: [`https://wasalt.sa/en/${plural || "properties"}-for-${rent ? "rent" : "sale"}-in-${slug || "saudi-arabia"}`, `city ${plural ? "type" : ""}`],
+    haraj: ["https://haraj.com.sa/tags/" + encodeURIComponent(`${harajCity ? `${harajCity}_` : ""}${harajType || "حراج العقار"}`), `${harajCity ? "city" : ""} ${harajType ? "type" : ""}`],
+    rightcompound: rent && [`https://rightcompound.com/compounds${["riyadh", "jeddah", "khobar"].includes(en) ? `/${en}` : ""}`, "type city"],
   };
+  const ask = [["type", q.type], ["city", q.city], ["place", q.place >= 0], ["beds", q.beds], ["max", q.max]].filter((x) => x[1]).map((x) => x[0]), rank = Object.keys(all);
   return S.map((s, i) => {
     if (s.tier !== "handoff") return null;
-    const id = s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const id = s.id;
     if (id in all && !all[id]) return null;
-    const [url, how] = all[id] || [`https://${s.site}/`, home];
-    return { name: srcName(i), url, ok: how.ok, cat: s.cat };
-  }).filter(Boolean).sort((a, b) => b.ok - a.ok || (a.cat !== "portal") - (b.cat !== "portal"));
+    if (!(id in all) && (s.only && q.purpose && s.only !== q.purpose || s.cities && en && !s.cities.includes(en))) return null;
+    if (s.cat === "developer" && ["land", "farm", "warehouse", "shop", "office", "hotel", "room", "chalet"].includes(q.type)) return null;
+    const [url, has] = all[id] || [`https://${s.site}${s.page || "/"}`, s.page ? (s.cities ? "city" : "") : null];
+    return { id, name: srcName(i), url, embed: !!s.embed, exact: has != null, left: ask.filter((k) => !has?.split(" ").includes(k)), at: id in all ? rank.indexOf(id) : s.cat === "portal" ? 90 : s.page ? 91 : 92 };
+  }).filter(Boolean).sort((a, b) => a.at - b.at);
+}
+const WIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2zM9 3.5v9"/></svg>';
+let live = "", frames = new Map(), side = null, sideId = "", sideUrl = "", follow;
+function drawLive() {
+  const all = others(), here = all.filter((h) => h.embed), out = all.filter((h) => !h.embed), nav = $("#live"), at = [...nav.children].map((x) => x.scrollLeft);
+  if (live && !here.some((h) => h.id === live)) showLive("");
+  nav.setAttribute("aria-label", t("liveNav"));
+  nav.innerHTML = `<div><button type="button" data-live="" aria-pressed="${!live}">${t("backMap")}</button><span>${t("live")}</span>${here.map((h) => `<button type="button" data-live="${h.id}" aria-pressed="${live === h.id}">${esc(h.name)}</button>`).join("")}</div>
+    <div><span>${t("beside")}</span>${out.map((h) => `<a data-beside="${h.id}" href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.name)}${WIN}</a>`).join("")}</div>`;
+  [...nav.children].forEach((x, i) => { x.scrollLeft = at[i] || 0; });
+  clearTimeout(follow);
+  follow = setTimeout(() => {          // wait for a pause in typing, then bring the open pages along
+    if (live) showLive(live);
+    const h = sideId && others().find((x) => x.id === sideId);
+    if (h && side && !side.closed && sideUrl !== h.url) steer(h);
+  }, 600);
+}
+/* A page is loaded once, kept while you compare, and only reloaded when the search it carries has changed. */
+function warm(h) {
+  let f = frames.get(h.id);
+  if (!f) {
+    f = Object.assign(document.createElement("iframe"), { title: h.name, src: h.url, hidden: true });
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
+    f.addEventListener("load", () => { f.done = true; if (live === h.id) $("#wait").hidden = true; });
+    $("#frames").append(f);
+  } else if (f.url !== h.url) { f.done = false; f.contentWindow.location.replace(h.url); }
+  f.url = h.url;
+  frames.delete(h.id); frames.set(h.id, f);
+  for (const [id, old] of frames) if (frames.size > 3 && id !== live && id !== h.id) { old.remove(); frames.delete(id); }
+  return f;
+}
+function showLive(id) {
+  const h = id && others().find((x) => x.id === id);
+  live = h ? id : "";
+  $("#frames").hidden = !h;
+  document.querySelectorAll("#live [data-live]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.live === live));
+  if (!h) return;
+  const f = warm(h), word = lang === "ar" ? { type: "النوع", city: "المدينة", place: "الحي", beds: "عدد الغرف", max: "السعر" } : { type: "type", city: "city", place: "district", beds: "bedrooms", max: "price" };
+  for (const x of frames.values()) x.hidden = x !== f;
+  $("#wait").hidden = !!f.done; $("#wait").textContent = t("loading", h.name);
+  $("#frameNote").textContent = !h.exact ? t("front") : h.left.length ? t("left", new Intl.ListFormat(lang, { type: "conjunction" }).format(h.left.map((k) => word[k]))) : t("whole");
+  $("#frameName").textContent = h.name;
+  $("#frameOut").textContent = t("newTab"); $("#frameOut").href = h.url;
+}
+function steer(h) { try { side.location.href = h.url; sideUrl = h.url; } catch { /* that site closed the link; the next click opens it again */ } }
+function openBeside(id) {
+  const h = others().find((x) => x.id === id), w = Math.min(780, Math.round(screen.availWidth * 0.48)), had = side && !side.closed;
+  if (had) { try { side.location.href = h.url; } catch { side = null; } }
+  if (!had || !side) side = window.open(h.url, "dira-beside", `popup,width=${w},height=${screen.availHeight},left=${(screen.availLeft || 0) + (lang === "ar" ? 0 : screen.availWidth - w)},top=${screen.availTop || 0}`);
+  if (!side) return false;
+  sideId = id; sideUrl = h.url; side.focus();
+  return true;
 }
 function openPanel(html) { const p = $("#panel"); p.innerHTML = `<button type="button" class="x" data-close aria-label="×">×</button><div class="inner">${html}</div>`; if (!p.open) p.showModal(); p.scrollTop = 0; }
-function showHandoffs() {
-  const ar = lang === "ar", h = handoffs();
-  const part = (list, note) => `<div class="portals">${list.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}<span>${note}</span></a>`).join("")}</div>`;
-  openPanel(`<h2>${ar ? "أكمل البحث نفسه في مواقعهم" : "Continue this search on their sites"}</h2><p>${ar ? "هذه المواقع لا تسمح بنسخ إعلاناتها أو فهرستها آلياً، لذلك لا نعرضها هنا. هذه الروابط تنقل بحثك إلى مواقعهم، وهناك تحدد السعر وعدد الغرف." : "These sites don't allow their listings to be copied or indexed, so they aren't in the results here. These links take your search over to their sites, where you can set price and bedrooms."}</p>
-    ${part(h.filter((x) => x.ok), ar ? "يفتح على النوع والمدينة" : "Opens on your type and city")}<p style="margin-top:22px">${ar ? "وهذه تفتح على صفحتها الرئيسية:" : "These open on their front page:"}</p>${part(h.filter((x) => !x.ok), ar ? "الصفحة الرئيسية" : "Front page")}`);
-}
 function showSources() {
   const ar = lang === "ar", cell = (s) => (s.site ? `<a href="https://${esc(s.site)}" target="_blank" rel="noopener noreferrer">${esc((ar && s.ar) || s.name)}</a>` : esc((ar && s.ar) || s.name));
-  const g = { on: [], quiet: [], hand: [], none: [] };
-  for (const s of S) (s.tier === "handoff" ? g.hand : s.tier === "none" ? g.none : s.live ? g.on : g.quiet).push(s);
+  const g = { on: [], quiet: [], live: [], hand: [], none: [] };
+  for (const s of S) (s.tier === "handoff" ? (s.embed ? g.live : g.hand) : s.tier === "none" ? g.none : s.live ? g.on : g.quiet).push(s);
   g.on.sort((a, b) => b.live - a.live);
-  const why = { terms: ar ? "شروط الموقع تمنع الجمع الآلي" : "Its terms forbid automated collection", blocks: ar ? "الموقع يحجب الوصول الآلي" : "It blocks automated access" };
+  const why = { copy: ar ? "شروط الموقع تمنع نسخ محتواه" : "Its terms forbid copying its content", draws: ar ? "صفحاته لا تُقرأ آلياً بدقة، فنعرضها كما هي" : "Its pages can't be read accurately, so you see them as they are", terms: ar ? "شروط الموقع تمنع الجمع الآلي" : "Its terms forbid automated collection", blocks: ar ? "الموقع يحجب الوصول الآلي" : "It blocks automated access" };
   const table = (cap, list, f) => (list.length ? `<table class="srcs"><caption>${cap} (${list.length})</caption>${list.map((s) => `<tr><td>${cell(s)}</td><td>${f(s)}</td></tr>`).join("")}</table>` : "");
   openPanel(`<h2>${ar ? "من أين تأتي الإعلانات" : "Where listings come from"}</h2><p>${ar ? "نقرأ فقط ما تنشره المواقع لمحركات البحث، ونلتزم بملف robots.txt وشروط كل موقع، ونعرض الحقائق مع رابط الإعلان الأصلي. لا ننشر أرقام المعلنين." : "We read only what each site publishes for search engines, follow its robots.txt and terms, and show the facts with a link to the original ad. We never publish advertisers' phone numbers."}</p>
     ${table(ar ? "مفهرسة الآن" : "Indexed now", g.on, (s) => `${nf(s.live)} ${ar ? "إعلان" : s.live === 1 ? "listing" : "listings"}${s.why === "copy" ? (ar ? "، حقائق فقط بلا صور" : ", facts only, no photos") : ""}`)}
-    ${table(ar ? "نفتح بحثك في موقعهم" : "Opened on their own site", g.hand, (s) => why[s.why])}
+    ${table(ar ? "صفحتهم مباشرة داخل ديرة" : "Their own live page, inside Dira", g.live, (s) => why[s.why])}
+    ${table(ar ? "صفحتهم مباشرة في نافذة بجانبك" : "Their own live page, in a window beside Dira", g.hand, (s) => why[s.why])}
     ${table(ar ? "لا إعلانات قابلة للقراءة حالياً" : "Checked, nothing readable right now", g.quiet, () => (ar ? "نعيد المحاولة كل ساعة" : "Tried again every hour"))}
     ${table(ar ? "لم نتأكد من موقع رسمي" : "No official website confirmed", g.none, () => "")}
     <p style="margin-top:22px">${ar ? "تملك أحد هذه المواقع وتريد تعديلاً أو إزالة؟" : "Run one of these sites and want something changed or removed?"} <a href="https://github.com/hmmansami/dira/issues/new" target="_blank" rel="noopener noreferrer">${ar ? "أخبرنا هنا" : "Tell us here"}</a>${ar ? "، وتختفي الإعلانات مع التحديث التالي." : " and its listings go with the next update."}</p>
@@ -470,6 +533,19 @@ function setLang(l) {
   $("#flip").textContent = t(document.body.classList.contains("map-on") ? "list" : "map");
   drawSentence(); run({ fit: false }); mapLang();
 }
+function flip(open) {      // phones show either the list or the map and live pages
+  document.body.classList.toggle("map-on", open);
+  $("#flip").textContent = t(open ? "list" : "map");
+  if (open && !live) { if (!map) startMap().catch(() => {}); else { map.resize(); drawMap(true); } }
+}
+function pickLive(id) {
+  showLive(id);
+  if (matchMedia("(max-width: 860px)").matches) { flip(true); $("#live").scrollIntoView({ block: "start" }); }
+}
+$("#live").addEventListener("pointerover", (e) => {      // start loading while the pointer is still on its way
+  const id = e.pointerType === "mouse" && e.target.closest("[data-live]")?.dataset.live, h = id && !frames.has(id) && others().find((x) => x.id === id);
+  if (h) warm(h);
+});
 document.addEventListener("click", (e) => {
   const el = e.target, on = (s) => el.closest(s);
   if (!on("#placeBox") && !on("#placeBtn")) $("#placeBox").hidden = true;
@@ -481,11 +557,12 @@ document.addEventListener("click", (e) => {
   if (on("#placeList li")) return choose(+on("li").dataset.i);
   if (on("#clear")) { box = null; savedOnly = false; $("#say").value = ""; $("#heard").textContent = ""; return set({ ...EMPTY }); }
   if (on("#areaBtn")) { box = null; return run(); }
-  if (on("#handoffBtn")) return showHandoffs();
+  if (on("[data-live]")) return pickLive(on("[data-live]").dataset.live);
+  if (on("[data-beside]")) { if (!e.metaKey && !e.ctrlKey && matchMedia("(min-width: 861px)").matches && openBeside(on("[data-beside]").dataset.beside)) e.preventDefault(); return; }
   if (on("#sourcesBtn")) return showSources();
   if (on("#savedBtn")) { savedOnly = !savedOnly; box = null; return run(); }
   if (on("#langBtn")) return setLang(lang === "ar" ? "en" : "ar");
-  if (on("#flip")) { const m = document.body.classList.toggle("map-on"); $("#flip").textContent = t(m ? "list" : "map"); if (m) { if (!map) startMap(); else { map.resize(); drawMap(true); } } }
+  if (on("#flip")) flip(!document.body.classList.contains("map-on"));
 });
 document.addEventListener("change", (e) => {
   const k = e.target.dataset?.k;
@@ -545,7 +622,7 @@ try {
   setLang(["en", "ar"].includes(u.get("lang")) ? u.get("lang") : lang === "ar" ? "ar" : "en");
   if (location.hash.length > 1) openSheet(location.hash.slice(1));
   store.set("visit", Math.floor(Date.now() / 1e3));
-  if (matchMedia("(min-width: 861px)").matches) startMap().catch(() => { $(".mapwrap").hidden = true; });
+  if (matchMedia("(min-width: 861px)").matches) startMap().catch(() => { $("#map").hidden = true; });
 } catch (err) {
   console.error(err);
   $("#list").innerHTML = '<div class="empty"><h2>Listings did not load</h2><p>Check your connection and reload the page.</p></div>';

@@ -2,7 +2,8 @@
 
 One search over property listings in Saudi Arabia, with a link to every original ad.
 
-- `sources.json`: every source and how it may be used. `index` shows facts and a preview photo, `facts` shows facts only, `handoff` is never read (its terms or its servers refuse bots) and only opens in the visitor's browser, `none` has no confirmed website.
+- `sources.json`: every source and how it may be used. `index` shows facts and a preview photo, `facts` shows facts only, `handoff` is never collected (its terms or servers refuse bots, or its pages can't be read accurately) and is only shown live in the visitor's own browser, `none` has no confirmed website.
+- `embed: true` on a `handoff` source shows its own page inside Dira. Only for sites whose headers allow it: the collector asks them once a day, and the tab turns into a side window by itself if a site starts refusing. Its host must also be in `frame-src` in `site/index.html`.
 - `collector/collect.py`: reads each permitted site's sitemap, fetches only new or changed pages, obeys robots.txt, stops when refused.
 - `collector/build_site.py`: removes duplicates and bad prices, writes `site/data`.
 - `collector/check.py`: blocks publishing when something looks wrong.

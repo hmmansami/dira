@@ -24,7 +24,8 @@
   "site": "www.propertyfinder.sa",
   "tier": "handoff",
   "why": "terms",
-  "ar": "بروبرتي فايندر"
+  "ar": "بروبرتي فايندر",
+  "embed": true
  },
  {
   "id": "haraj",
@@ -91,7 +92,8 @@
   "site": "sanadak.sa",
   "tier": "handoff",
   "why": "terms",
-  "ar": "سندك"
+  "ar": "سندك",
+  "embed": true
  },
  {
   "id": "reinvest",
@@ -135,15 +137,18 @@
   "site": "dealapp.sa",
   "tier": "handoff",
   "why": "terms",
-  "ar": "ديل"
+  "ar": "ديل",
+  "embed": true
  },
  {
   "id": "almajdiah",
   "name": "Almajdiah",
   "category": "company",
   "site": "almajdiah.com",
-  "tier": "index",
-  "kind": "project"
+  "tier": "handoff",
+  "why": "draws",
+  "page": "/",
+  "purpose": "sale"
  },
  {
   "id": "flow",
@@ -186,7 +191,8 @@
   "category": "company",
   "site": "compoundin.com",
   "tier": "handoff",
-  "why": "terms"
+  "why": "terms",
+  "embed": true
  },
  {
   "id": "compound-websites",
@@ -208,9 +214,25 @@
   "id": "rasan",
   "name": "Rasan",
   "category": "company",
-  "site": "",
-  "tier": "none",
-  "why": "nosite"
+  "site": "rasanre.sa",
+  "tier": "index",
+  "kind": "project",
+  "purpose": "sale",
+  "include": "^/project/[^/?]+$",
+  "seeds": [
+   "/showProjects?type=Available"
+  ],
+  "noarea": true,
+  "city": "riyadh",
+  "types": [
+   "apartment",
+   "villa",
+   "floor",
+   "duplex",
+   "penthouse",
+   "townhouse"
+  ],
+  "top": true
  },
  {
   "id": "raz-al-masiya",
@@ -285,7 +307,8 @@
   "category": "company",
   "site": "salehproperty.com",
   "tier": "handoff",
-  "why": "terms"
+  "why": "terms",
+  "embed": true
  },
  {
   "id": "nuzul-brokerages",
@@ -301,7 +324,8 @@
   "name": "Tadawulcom brokerages",
   "category": "company",
   "site": "tadawulcom.sa",
-  "tier": "index"
+  "tier": "handoff",
+  "why": "terms"
  },
  {
   "id": "al-samasirah",
@@ -406,11 +430,9 @@
   "name": "Nufouth",
   "category": "company",
   "site": "nufouth.com",
-  "tier": "facts",
+  "tier": "handoff",
   "why": "copy",
-  "seeds": [
-   "/"
-  ]
+  "page": "/latest-offers"
  },
  {
   "id": "jahez-real-estate",
@@ -441,12 +463,28 @@
   "id": "satel",
   "name": "Satel",
   "category": "company",
-  "site": "satel.sa",
+  "site": "listings.satel.sa",
   "tier": "index",
   "seeds": [
    "/"
   ],
-  "include": "^/post/[0-9a-f]{24}$"
+  "include": "^/property/[A-Z]+\\d+",
+  "strip": true,
+  "more": "Load More",
+  "every": 24,
+  "purpose": "rent",
+  "city": "riyadh",
+  "top": true,
+  "types": [
+   "apartment",
+   "villa",
+   "floor",
+   "duplex",
+   "studio",
+   "penthouse",
+   "townhouse"
+  ],
+  "type": "apartment"
  },
  {
   "id": "ashab",
@@ -644,8 +682,11 @@
   "name": "Diyar Al Oula",
   "category": "company",
   "site": "diyaraloula.com",
-  "tier": "index",
-  "kind": "project"
+  "tier": "handoff",
+  "why": "draws",
+  "page": "/our-projects/",
+  "purpose": "sale",
+  "embed": true
  },
  {
   "id": "mabani-jeddah",
@@ -856,24 +897,21 @@
   "name": "Ajdan Real Estate Development",
   "category": "developer",
   "site": "ajdan.com",
-  "tier": "index",
-  "kind": "project",
-  "seeds": [
-   "/"
-  ]
+  "tier": "handoff",
+  "why": "copy",
+  "page": "/en/communities",
+  "purpose": "sale",
+  "embed": true
  },
  {
   "id": "tazayud-real-estate-development",
   "name": "Tazayud Real Estate Development",
   "category": "developer",
   "site": "www.tazayud.sa",
-  "tier": "facts",
+  "tier": "handoff",
   "why": "copy",
-  "kind": "project",
-  "include": "^/ar/hayat-communities/[^/?]+$",
-  "seeds": [
-   "/hayat-communities"
-  ]
+  "page": "/hayat-communities",
+  "purpose": "sale"
  },
  {
   "id": "rakez-real-estate",
@@ -923,9 +961,11 @@
   "id": "rawafed-real-estate",
   "name": "Rawafed Real Estate",
   "category": "developer",
-  "site": "",
-  "tier": "none",
-  "why": "nosite"
+  "site": "rawafedre.sa",
+  "tier": "handoff",
+  "why": "draws",
+  "page": "/projects",
+  "purpose": "sale"
  },
  {
   "id": "bunyan-amin",
@@ -958,7 +998,10 @@
   "category": "developer",
   "site": "alramzre.com",
   "tier": "handoff",
-  "why": "terms"
+  "why": "terms",
+  "embed": true,
+  "page": "/commuities/",
+  "purpose": "sale"
  },
  {
   "id": "dar-bayat",
@@ -1002,17 +1045,25 @@
   "id": "reportage-real-estate",
   "name": "Reportage Real Estate",
   "category": "developer",
-  "site": "",
-  "tier": "none",
-  "why": "nosite"
+  "site": "reportagegroup.com",
+  "tier": "index",
+  "kind": "project",
+  "purpose": "sale",
+  "maps": [
+   "https://reportagegroup.com/ksa/project-sitemap.xml"
+  ],
+  "include": "^/ksa/projects/[^/]+/[^/]+/$"
  },
  {
   "id": "magna-group",
   "name": "Magna Group",
   "category": "developer",
-  "site": "",
-  "tier": "none",
-  "why": "nosite"
+  "site": "www.magna.com.sa",
+  "tier": "handoff",
+  "why": "draws",
+  "page": "/%D9%85%D8%BA%D9%86%D9%89-%D9%84%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9-%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%8A%D8%A9-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D9%8A%D8%A9/",
+  "purpose": "sale",
+  "embed": true
  },
  {
   "id": "makkiyoon-urban-developers",
@@ -1125,7 +1176,13 @@
   "category": "developer",
   "site": "www.tameer.sa",
   "tier": "handoff",
-  "why": "terms"
+  "why": "terms",
+  "embed": true,
+  "page": "/sales",
+  "purpose": "sale",
+  "cities": [
+   "riyadh"
+  ]
  },
  {
   "id": "rawiz-investment",
@@ -1190,18 +1247,23 @@
   "category": "developer",
   "site": "wahadat.sa",
   "tier": "handoff",
-  "why": "terms"
+  "why": "terms",
+  "embed": true,
+  "page": "/",
+  "purpose": "sale",
+  "cities": [
+   "riyadh"
+  ]
  },
  {
   "id": "maheer-real-estate",
   "name": "Maheer Real Estate",
   "category": "developer",
   "site": "maheer.sa",
-  "tier": "index",
-  "kind": "project",
-  "seeds": [
-   "/"
-  ]
+  "tier": "handoff",
+  "why": "draws",
+  "page": "/",
+  "purpose": "sale"
  },
  {
   "id": "wakan-development-and-real-estate-investment",
@@ -1293,7 +1355,9 @@
   "name": "Miskan",
   "category": "developer",
   "site": "miskan.com.sa",
-  "tier": "index",
-  "kind": "project"
+  "tier": "handoff",
+  "why": "draws",
+  "page": "/our-projects",
+  "purpose": "sale"
  }
 ]

@@ -224,7 +224,8 @@ dump("listings.json", {"at": state["at"], "cols": cols, "rows": rows, "places": 
                        "used": used_cities})
 dump("market.json", market)
 report = state["sources"]
-dump("sources.json", [{"name": s["name"], "ar": s.get("ar"), "cat": s["category"], "site": s["site"], "tier": s["tier"],
+dump("sources.json", [{"name": s["name"], "ar": s.get("ar"), "cat": s["category"], "site": s["site"], "tier": s["tier"], "id": s["id"], "page": s.get("page"), "cities": s.get("cities"), "only": s.get("purpose"),
+                       "embed": bool(s.get("embed") and state.get("frames", {}).get(s["id"], {}).get("ok", True)),
                        "why": s.get("why"), "live": live.get(i, 0), "status": report.get(s["id"], {}).get("status"),
                        "found": report.get(s["id"], {}).get("found")} for i, s in enumerate(sources)])
 dump("status.json", {"at": state["at"], "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
