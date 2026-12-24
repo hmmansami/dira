@@ -426,7 +426,8 @@ function showSources() {
     ${table(ar ? "نفتح بحثك في موقعهم" : "Opened on their own site", g.hand, (s) => why[s.why])}
     ${table(ar ? "لا إعلانات قابلة للقراءة حالياً" : "Checked, nothing readable right now", g.quiet, () => (ar ? "نعيد المحاولة كل ساعة" : "Tried again every hour"))}
     ${table(ar ? "لم نتأكد من موقع رسمي" : "No official website confirmed", g.none, () => "")}
-    <p style="margin-top:22px">${ar ? "الأسعار الحكومية: وزارة العدل والهيئة العامة للعقار، رخصة البيانات المفتوحة. أسماء الأحياء والخريطة: © مساهمو OpenStreetMap." : "Government prices: Ministry of Justice and Real Estate General Authority, KSA Open Data License. District names and map: © OpenStreetMap contributors."}</p>`);
+    <p style="margin-top:22px">${ar ? "تملك أحد هذه المواقع وتريد تعديلاً أو إزالة؟" : "Run one of these sites and want something changed or removed?"} <a href="https://github.com/hmmansami/dira/issues/new" target="_blank" rel="noopener noreferrer">${ar ? "أخبرنا هنا" : "Tell us here"}</a>${ar ? "، وتختفي الإعلانات مع التحديث التالي." : " and its listings go with the next update."}</p>
+    <p>${ar ? "الأسعار الحكومية: وزارة العدل والهيئة العامة للعقار، رخصة البيانات المفتوحة. أسماء الأحياء والخريطة: © مساهمو OpenStreetMap." : "Government prices: Ministry of Justice and Real Estate General Authority, KSA Open Data License. District names and map: © OpenStreetMap contributors."}</p>`);
 }
 
 /* ---------- place picker ---------- */
