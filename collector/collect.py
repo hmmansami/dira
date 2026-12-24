@@ -30,6 +30,7 @@ PER_SITE = 4          # simultaneous requests to one site
 GAP = 0.25            # seconds between request starts to one site
 RECHECK_DAYS = 7      # re-read a page about this often even if the sitemap gives no change date
 PARSER = 3            # raise this when extract.py changes, and every page is read again
+AGAIN = 60            # but at most this many unchanged pages per site and run, so nobody is asked for everything at once
 GRACE_DAYS = 3        # keep listings this long when a site is unreachable
 GENERIC = r"/(projects?|propert(?:y|ies)|units?|developments?|communities|portfolio|compounds|المشاريع|مشاريع|مشروع|مشاريعنا|عقارات)/[^/?]+/?$"
 
@@ -240,14 +241,17 @@ async def collect(client, src, old, deadline, pool, browser):
         if not found or (site.errors and len(found) < len(mine) / 2):
             raise Refused               # the site's list did not load properly: keep what we had for now
         state = {}
-        todo = []
+        todo, again, version = [], [], PARSER + src.get("rev", 0)      # raise a site's `rev` to read only that site again
         for u, mod in found.items():
             s = mine.get(u)
-            fresh = s and s.get("v") == PARSER and s["mod"] == mod and not due(u, s, now)
+            fresh = s and s["mod"] == mod and not due(u, s, now)
             if s:
                 state[u] = s
             if not fresh:
                 todo.append(u)
+            elif s.get("v") != version:
+                again.append(u)
+        todo += again[:AGAIN]
         todo.sort(key=lambda u: (u in mine, found[u] and -int(re.sub(r"\D", "", found[u])[:8] or 0) or 0))
 
         async def one(u):
@@ -265,7 +269,7 @@ async def collect(client, src, old, deadline, pool, browser):
                 if rec and src.get("type") and not rec.get("type"):
                     rec["type"] = src["type"]
             first = mine.get(u, {}).get("first", now)
-            state[u] = {"src": src["id"], "mod": found[u], "at": now, "first": first, "v": PARSER, "rec": rec}
+            state[u] = {"src": src["id"], "mod": found[u], "at": now, "first": first, "v": version, "rec": rec}
 
         await asyncio.gather(*(one(u) for u in todo))
     except Refused:

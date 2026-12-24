@@ -41,7 +41,8 @@ CUT = re.compile(r"similar (listings|propert)|related (listings|propert|projects
 NUM = r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
 CUR = r"(?:ريال(?: سعودي)?|ر\.? ?س\.?|﷼|SAR|S\.?R\.?(?![a-z])|Riyals?)"
 MULT = r"(مليون|million|ألف|الف|k\b|m\b)?"
-PRICE = re.compile(rf"(?:{CUR})\s*{NUM}\s*{MULT}|{NUM}\s*{MULT}\s*(?:{CUR})", re.I)
+# In "Duplex 1117 SAR 110,000" the currency belongs to the number after it.
+PRICE = re.compile(rf"(?:{CUR})\s*{NUM}\s*{MULT}|(?<!\d)(?!\d{{1,5}}\s*(?:{CUR})\s*\d{{1,3}},\d{{3}}){NUM}\s*{MULT}\s*(?:{CUR})", re.I)
 AREA = re.compile(rf"{NUM}\s*(?:م²|م2|م ?٢|متر مربع|متر\b|sq\.? ?m(?:eters?)?|sqm|m²|m2|م(?=[\s,،.)|]|$))", re.I)
 LICENCE = re.compile(r"(?<!\d)(7[12]\d{8})(?!\d)")
 
@@ -276,7 +277,7 @@ def extract(page, url, src):
     r["baths"] = rooms(("numberOfBathroomsTotal", "numberOfFullBathrooms", "numberOfBathrooms"),
                        (r"(?<!\d )(?:دورات المياه|عدد الحمامات|عدد دورات المياه|bathrooms?)\s*[:/\-]?\s*\n?\s*(\d{1,2})(?!\d|,\d)",
                         r"(?<![\d.,])(\d{1,2})\s*(?:bath(?:room)?s?|دورات (?:ال)?مياه|دورة مياه|حمام)"))
-    if r["type"] in ("land", "warehouse", "shop"):
+    if r["type"] in ("land", "warehouse", "shop") or src.get("nobeds"):
         r["beds"] = r["baths"] = None
 
     # Place

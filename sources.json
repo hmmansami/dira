@@ -278,10 +278,12 @@
   "site": "engineersworld.sa",
   "tier": "index",
   "seeds": [
-   "/",
-   "/units"
+   "/"
   ],
-  "include": "^/units/[A-Z0-9-]+$"
+  "include": "^/units/(?:RUH|SDR)[A-Z0-9-]+$",
+  "city": "riyadh",
+  "nobeds": true,
+  "rev": 1
  },
  {
   "id": "mustqr-real-estate",
@@ -563,7 +565,8 @@
    "/ar",
    "/ar/projects"
   ],
-  "include": "^/ar/projects/[^/]+$"
+  "include": "^/ar/projects/[^/]+$",
+  "noarea": true
  },
  {
   "id": "hawazen-real-estate",

@@ -1,4 +1,6 @@
-// Dira: everything runs in the browser. No server, no search API, no tracking.
+// Dira: everything runs in the browser. No server and no tracking of its own.
+// The id of a Google Programmable Search Engine that covers the portals (not a secret). Empty: that part stays off.
+const GOOGLE = "";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
@@ -28,7 +30,7 @@ const T = {
     say: "Or type it: 3 bed apartment in Al Malqa under 90k", place: "City or district", map: "Map", list: "List",
     newest: "newest", cheap: "lowest price", dear: "highest price", ppm: "lowest price per m²", big: "largest", deal: "furthest below average rent",
     results: (n) => `${n} ${n === "1" ? "place" : "places"}`, updated: (t) => `Updated ${t}`, area: "Only this map area, clear", isNew: "New",
-    live: "Live here", beside: "Live beside", liveNav: "The same search on other sites", loading: (s) => `Loading ${s}'s own page`, newTab: "New tab", backMap: "Map",
+    portals: "From Aqar, Bayut, Wasalt, Haraj and more, found by Google", allPortals: "Show all of these", fewer: "Show fewer", live: "Live here", beside: "Live beside", liveNav: "The same search on other sites", loading: (s) => `Loading ${s}'s own page`, newTab: "New tab", backMap: "Map",
     whole: "Their own live page", left: (l) => `Their own live page. Set the ${l} there`, front: "Their own front page", save: "Save", unsave: "Remove from saved", share: "Copy link", copied: "Link copied", noPrice: "Price not listed",
     year: "a year", month: "a month", day: "a day", from: "from ", beds: (n) => `${n} bed`, m2: "m²", on: "On", also: "also on", open: "Open on",
     below: (p, w) => `${p}% below average rent in ${w}`, above: (p, w) => `${p}% above average rent in ${w}`, around: (w) => `Around the average rent in ${w}`,
@@ -42,7 +44,7 @@ const T = {
     say: "أو اكتبها: شقة ٣ غرف في الملقا أقل من ٩٠ ألف", place: "المدينة أو الحي", map: "الخريطة", list: "القائمة",
     newest: "الأحدث", cheap: "الأقل سعراً", dear: "الأعلى سعراً", ppm: "الأقل لسعر المتر", big: "الأكبر مساحة", deal: "الأقل عن متوسط الإيجار",
     results: (n) => `${n} عقار`, updated: (t) => `آخر تحديث ${t}`, area: "ضمن نطاق الخريطة فقط، إلغاء", isNew: "جديد",
-    live: "مباشر هنا", beside: "مباشر بجانبك", liveNav: "البحث نفسه في مواقع أخرى", loading: (s) => `جارٍ فتح صفحة ${s}`, newTab: "تبويب جديد", backMap: "الخريطة",
+    portals: "من عقار وبيوت وواصلت وحراج وغيرها، عبر بحث Google", allPortals: "عرض كل هذه النتائج", fewer: "عرض أقل", live: "مباشر هنا", beside: "مباشر بجانبك", liveNav: "البحث نفسه في مواقع أخرى", loading: (s) => `جارٍ فتح صفحة ${s}`, newTab: "تبويب جديد", backMap: "الخريطة",
     whole: "صفحتهم مباشرة", left: (l) => `صفحتهم مباشرة. حدد هناك: ${l}`, front: "صفحتهم الرئيسية", save: "حفظ", unsave: "إزالة من المحفوظات", share: "نسخ الرابط", copied: "تم نسخ الرابط", noPrice: "السعر غير مذكور",
     year: "سنوياً", month: "شهرياً", day: "يومياً", from: "من ", beds: (n) => `${n} غرف`, m2: "م²", on: "على", also: "وأيضاً على", open: "افتح في",
     below: (p, w) => `أقل بنسبة ${p}% من متوسط الإيجار في ${w}`, above: (p, w) => `أعلى بنسبة ${p}% من متوسط الإيجار في ${w}`, around: (w) => `قريب من متوسط الإيجار في ${w}`,
@@ -261,6 +263,7 @@ function run({ map = true, fit = true } = {}) {
   $("#heard").textContent = q.text ? t(hits.length ? "named" : "unknown", $("#say").value.trim()) : "";
   $("#areaBtn").hidden = !box;
   drawLive();
+  askPortals();
   $("#savedBtn").textContent = `${t("saved")}${saved.size ? ` ${saved.size}` : ""}`;
   $("#savedBtn").setAttribute("aria-pressed", savedOnly);
   const p = new URLSearchParams();
@@ -431,6 +434,34 @@ function others() {
 }
 const WIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2zM9 3.5v9"/></svg>';
 let live = "", frames = new Map(), side = null, sideId = "", sideUrl = "", follow, waiting;
+/* ---------- the big portals, in the list ---------- */
+let portalsOpen = false, portalsSize = {}, asking;
+function portalQuery() {
+  const ar = lang === "ar", ty = TYPE[q.type], c = q.city && D.cities[q.city], pl = q.place >= 0 && D.places[q.place], rent = q.purpose === "rent";
+  return (ar ? [ty ? ty[3] : "عقارات", rent ? "للإيجار" : q.purpose === "sale" ? "للبيع" : "", q.beds && `${q.beds} غرف`, pl && `حي ${pl[2]}`, c ? c[0] : !pl && "السعودية"]
+    : [q.beds && `${q.beds} bedroom`, ty ? ty[1] : "property", rent ? "for rent" : q.purpose === "sale" ? "for sale" : "", pl && (pl[1] || pl[2]), c ? c[1] : !pl && "Saudi Arabia"]).filter(Boolean).join(" ");
+}
+function askPortals() {
+  if (!GOOGLE) return;
+  clearTimeout(asking);
+  if (savedOnly) { $("#portals").hidden = true; return; }
+  asking = setTimeout(() => {
+    const f = $("#portalsFrame");
+    window.diraSites ??= Object.fromEntries(S.filter((s) => s.site).map((s) => [s.site.replace(/^www\./, ""), lang === "ar" && s.ar ? s.ar : s.name]));
+    f.title = $("#portalsName").textContent = t("portals");
+    if (!f.src) f.src = `portals.html?id=${encodeURIComponent(GOOGLE)}`;
+    else f.contentWindow.search?.(portalQuery(), lang);
+  }, 700);
+}
+window.diraPortalsReady = () => $("#portalsFrame").contentWindow.search(portalQuery(), lang);
+window.diraPortals = (size) => {
+  portalsSize = size;
+  $("#portals").hidden = !size.rows || savedOnly;
+  $("#portalsFrame").style.height = `${Math.ceil(portalsOpen || !size.fourth ? size.height : size.fourth)}px`;
+  $("#portalsMore").hidden = !(size.fourth && size.height > size.fourth + 8);
+  $("#portalsMore").textContent = t(portalsOpen ? "fewer" : "allPortals");
+};
+$("#portalsMore").addEventListener("click", () => { portalsOpen = !portalsOpen; window.diraPortals(portalsSize); });
 function drawLive() {
   const all = others(), here = all.filter((h) => h.embed), out = all.filter((h) => !h.embed), nav = $("#live"), at = [...nav.children].map((x) => x.scrollLeft);
   if (live && !here.some((h) => h.id === live)) showLive("");
