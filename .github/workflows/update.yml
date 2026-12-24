@@ -1,0 +1,48 @@
+name: Update listings
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - id: pages
+        uses: actions/configure-pages@v5
+      # The live site is its own database: carry on from what is published now.
+      - name: Load the last published state
+        run: |
+          curl -fsSL --max-time 60 "${{ steps.pages.outputs.base_url }}/data/state.json.gz" -o /tmp/state.json.gz \
+            && gzip -t /tmp/state.json.gz && cp /tmp/state.json.gz data/state.json.gz || echo "Using the state in the repository"
+      - name: Fetch new and changed listings
+        run: uv run --with httpx==0.28.1 --with playwright==1.55.0 python collector/collect.py --minutes 12 --render 400
+      - name: Build
+        run: uv run python collector/build_site.py
+      - name: Check before publishing
+        run: uv run python collector/check.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # GitHub pauses schedules in quiet repositories after 60 days; this resets that clock.
+      - name: Keep the schedule on
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

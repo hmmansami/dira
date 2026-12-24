@@ -1,0 +1,37 @@
+"""Refuse to publish a broken build. Exits non-zero when something looks wrong."""
+import collections
+import gzip
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+d = json.loads((root / "site/data/listings.json").read_text("utf8"))
+state = json.loads(gzip.decompress((root / "data/state.json.gz").read_bytes()))
+sources = json.loads((root / "sources.json").read_text("utf8"))
+c = {k: i for i, k in enumerate(d["cols"])}
+rows, bad = d["rows"], []
+
+
+def need(ok, msg):
+    print(("ok    " if ok else "FAIL  ") + msg)
+    if not ok:
+        bad.append(msg)
+
+
+blocked = {i for i, s in enumerate(sources) if s["tier"] in ("handoff", "none")}
+facts_only = {i for i, s in enumerate(sources) if s["tier"] == "facts"}
+need(len(rows) >= 1500, f"{len(rows)} listings (at least 1500)")
+need(len({r[c['src']] for r in rows}) >= 20, f"{len({r[c['src']] for r in rows})} sources contributing (at least 20)")
+need(len({r[c['id']] for r in rows}) == len(rows), "every listing id is unique")
+need(all(r[c["url"]].startswith("https://") or r[c["url"]].startswith("http://") for r in rows), "every listing links to its source")
+need(not any(r[c["src"]] in blocked for r in rows), "nothing from a source that forbids collection")
+need(not any(r[c["photo"]] for r in rows if r[c["src"]] in facts_only), "no photos from facts-only sources")
+need(all(16 < r[c["lat"]] < 33 and 34 < r[c["lng"]] < 56 for r in rows), "every point is in Saudi Arabia")
+need(all(r[c["price"]] is None or r[c["price"]] >= 100 for r in rows), "no nonsense prices")
+lic = collections.Counter((r[c["licence"]], r[c["purpose"]], r[c["price"]], r[c["area"]]) for r in rows if r[c["licence"]] and r[c["price"]] and r[c["area"]])
+need(all(v == 1 for v in lic.values()), "no licence, price and size appears twice")
+text = json.dumps(rows, ensure_ascii=False)
+need(not re.search(r'(?<!\d)(?:\+?966|0)5\d{8}(?!\d)', re.sub(r'https?://[^"]+', "", text)), "no phone numbers published")
+sys.exit(1 if bad else 0)

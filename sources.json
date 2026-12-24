@@ -1,0 +1,1300 @@
+[
+ {
+  "id": "aqar",
+  "name": "Aqar",
+  "category": "portal",
+  "site": "sa.aqar.fm",
+  "tier": "handoff",
+  "why": "blocks",
+  "ar": "عقار"
+ },
+ {
+  "id": "bayut",
+  "name": "Bayut",
+  "category": "portal",
+  "site": "www.bayut.sa",
+  "tier": "handoff",
+  "why": "blocks",
+  "ar": "بيوت"
+ },
+ {
+  "id": "property-finder",
+  "name": "Property Finder",
+  "category": "portal",
+  "site": "www.propertyfinder.sa",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "بروبرتي فايندر"
+ },
+ {
+  "id": "haraj",
+  "name": "Haraj",
+  "category": "portal",
+  "site": "haraj.com.sa",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "حراج"
+ },
+ {
+  "id": "wasalt",
+  "name": "Wasalt",
+  "category": "portal",
+  "site": "wasalt.sa",
+  "tier": "handoff",
+  "why": "blocks",
+  "ar": "وصلت"
+ },
+ {
+  "id": "sakan",
+  "name": "Sakan",
+  "category": "portal",
+  "site": "sakan.co",
+  "tier": "facts",
+  "why": "copy",
+  "ar": "سكن",
+  "maps": [
+   "https://sakan.co/sitemap.xml"
+  ],
+  "mapfilter": "en-sa/sitemap-properties",
+  "include": "^/en-sa/(buy|rent)-properties/\\d+"
+ },
+ {
+  "id": "sakani",
+  "name": "Sakani",
+  "category": "portal",
+  "site": "sakani.sa",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "سكني"
+ },
+ {
+  "id": "muktamel",
+  "name": "Muktamel",
+  "category": "portal",
+  "site": "muktamel.com",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "مكتمل"
+ },
+ {
+  "id": "expatriates-com",
+  "name": "Expatriates.com",
+  "category": "portal",
+  "site": "www.expatriates.com",
+  "tier": "handoff",
+  "why": "blocks"
+ },
+ {
+  "id": "sanadak",
+  "name": "Sanadak",
+  "category": "portal",
+  "site": "sanadak.sa",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "سندك"
+ },
+ {
+  "id": "reinvest",
+  "name": "Reinvest",
+  "category": "portal",
+  "site": "reinvest.sa",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "رينفست"
+ },
+ {
+  "id": "aqar-city",
+  "name": "Aqar City",
+  "category": "portal",
+  "site": "www.aqarcity.net",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "عقار ستي"
+ },
+ {
+  "id": "saaei",
+  "name": "Saaei",
+  "category": "portal",
+  "site": "saaei.co",
+  "tier": "index",
+  "ar": "ساعي",
+  "include": "^/realty-management/view-realty-advertisement/\\d+"
+ },
+ {
+  "id": "amtar-real-estate",
+  "name": "Amtar Real Estate",
+  "category": "portal",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "deal",
+  "name": "Deal",
+  "category": "portal",
+  "site": "dealapp.sa",
+  "tier": "handoff",
+  "why": "terms",
+  "ar": "ديل"
+ },
+ {
+  "id": "almajdiah",
+  "name": "Almajdiah",
+  "category": "company",
+  "site": "almajdiah.com",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "flow",
+  "name": "Flow",
+  "category": "company",
+  "site": "flow.life",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "blueground",
+  "name": "Blueground",
+  "category": "company",
+  "site": "www.theblueground.com",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "azure",
+  "name": "Azure",
+  "category": "company",
+  "site": "azure.sa",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "rightcompound",
+  "name": "RightCompound",
+  "category": "company",
+  "site": "rightcompound.com",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "purpose": "rent",
+  "include": "^/compounds/[a-z-]+/(?!.*(apartments|villas|studios|townhouses|for-rent|area))[^/]+$",
+  "gap": 2
+ },
+ {
+  "id": "compoundin",
+  "name": "CompoundIn",
+  "category": "company",
+  "site": "compoundin.com",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "compound-websites",
+  "name": "Compound websites",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "asas-makeen",
+  "name": "Asas Makeen",
+  "category": "company",
+  "site": "asasmakeen.com",
+  "tier": "index",
+  "include": "^/ar/وحدة/\\d+"
+ },
+ {
+  "id": "rasan",
+  "name": "Rasan",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "raz-al-masiya",
+  "name": "Raz Al Masiya",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "ehya",
+  "name": "Ehya",
+  "category": "company",
+  "site": "ehya.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/ar/projects/[^/]+(/[^/]+)?$"
+ },
+ {
+  "id": "safa-investment",
+  "name": "Safa Investment",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "golden-area",
+  "name": "Golden Area",
+  "category": "company",
+  "site": "golden-area.com",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/"
+  ],
+  "include": "projectlandpage\\.php\\?id=\\d+"
+ },
+ {
+  "id": "engineers-world",
+  "name": "Engineers World",
+  "category": "company",
+  "site": "engineersworld.sa",
+  "tier": "index",
+  "seeds": [
+   "/",
+   "/units"
+  ],
+  "include": "^/units/[A-Z0-9-]+$"
+ },
+ {
+  "id": "mustqr-real-estate",
+  "name": "Mustqr Real Estate",
+  "category": "company",
+  "site": "mustqr.sa",
+  "tier": "index",
+  "ar": "مستقر",
+  "include": "^/property/\\d+",
+  "city": "hail"
+ },
+ {
+  "id": "tatemmah",
+  "name": "Tatemmah",
+  "category": "company",
+  "site": "www.tatemmah.sa",
+  "tier": "index",
+  "include": "/property/\\?id=[^&]+$"
+ },
+ {
+  "id": "saleh-property",
+  "name": "Saleh Property",
+  "category": "company",
+  "site": "salehproperty.com",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "nuzul-brokerages",
+  "name": "Nuzul brokerages",
+  "category": "company",
+  "site": "nuzul.co",
+  "tier": "index",
+  "include": "^/ar/apartment/\\d+",
+  "purpose": "rent"
+ },
+ {
+  "id": "tadawulcom-brokerages",
+  "name": "Tadawulcom brokerages",
+  "category": "company",
+  "site": "tadawulcom.sa",
+  "tier": "index"
+ },
+ {
+  "id": "al-samasirah",
+  "name": "Al Samasirah",
+  "category": "company",
+  "site": "alsamasirah.com",
+  "tier": "index",
+  "include": "^/property/[^/]+/?$"
+ },
+ {
+  "id": "eilm-al-riyada",
+  "name": "Eilm Al Riyada",
+  "category": "company",
+  "site": "eilmalriyada.com",
+  "tier": "index",
+  "include": "^/real-estate/view/\\d+"
+ },
+ {
+  "id": "etijaah-al-masar",
+  "name": "Etijaah Al Masar",
+  "category": "company",
+  "site": "etijaah.com",
+  "tier": "index",
+  "include": "^/apartment/[^/]+/?$",
+  "type": "apartment"
+ },
+ {
+  "id": "kanz-al-diyar",
+  "name": "Kanz Al Diyar",
+  "category": "company",
+  "site": "kanzaldiyar.com",
+  "tier": "index",
+  "include": "^/p/\\d+",
+  "city": "riyadh"
+ },
+ {
+  "id": "al-rajhi-development",
+  "name": "Al Rajhi Development",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "rijal-al-aqar",
+  "name": "Rijal Al Aqar",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-sharakat-real-estate",
+  "name": "Al Sharakat Real Estate",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "rawasi-dark",
+  "name": "Rawasi Dark",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "advance-real-estate",
+  "name": "Advance Real Estate",
+  "category": "company",
+  "site": "advance.sa",
+  "tier": "index"
+ },
+ {
+  "id": "al-abannq",
+  "name": "Al Abannq",
+  "category": "company",
+  "site": "alabannq.com",
+  "tier": "index",
+  "include": "^/en/property/[^/]+/?$"
+ },
+ {
+  "id": "al-smsam-real-estate",
+  "name": "Al Smsam Real Estate",
+  "category": "company",
+  "site": "alsmsam.com",
+  "tier": "index",
+  "include": "^/ar/.+/p\\d+"
+ },
+ {
+  "id": "aamar",
+  "name": "Aamar",
+  "category": "company",
+  "site": "aamar.sa",
+  "tier": "facts",
+  "why": "copy",
+  "include": "^/ar/all-units/\\d+"
+ },
+ {
+  "id": "nufouth",
+  "name": "Nufouth",
+  "category": "company",
+  "site": "nufouth.com",
+  "tier": "facts",
+  "why": "copy",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "jahez-real-estate",
+  "name": "Jahez Real Estate",
+  "category": "company",
+  "site": "jahez-re.com",
+  "tier": "index",
+  "include": "index\\.php\\?"
+ },
+ {
+  "id": "sirdab",
+  "name": "Sirdab",
+  "category": "company",
+  "site": "sirdab.co",
+  "tier": "index",
+  "include": "^/warehousing/en/w/\\d+",
+  "purpose": "rent"
+ },
+ {
+  "id": "sodasyat",
+  "name": "Sodasyat",
+  "category": "company",
+  "site": "sodasyat.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "satel",
+  "name": "Satel",
+  "category": "company",
+  "site": "satel.sa",
+  "tier": "index",
+  "seeds": [
+   "/"
+  ],
+  "include": "^/post/[0-9a-f]{24}$"
+ },
+ {
+  "id": "ashab",
+  "name": "Ashab",
+  "category": "company",
+  "site": "ashab.sa",
+  "tier": "facts",
+  "why": "copy",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "abeea",
+  "name": "Abeea",
+  "category": "company",
+  "site": "abeea.com.sa",
+  "tier": "index",
+  "include": "^/ar/property/[^/]+/?$"
+ },
+ {
+  "id": "abraj-al-sharqiah",
+  "name": "Abraj Al Sharqiah",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "8floor",
+  "name": "8Floor",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "amaall",
+  "name": "Amaall",
+  "category": "company",
+  "site": "www.amaall.com",
+  "tier": "index",
+  "include": "^/projects/[^/]+/?$"
+ },
+ {
+  "id": "saudi-arabia-sotheby-s-international-realty",
+  "name": "Saudi Arabia Sotheby's International Realty",
+  "category": "company",
+  "site": "www.sothebysrealty.sa",
+  "tier": "index",
+  "kind": "project",
+  "maps": [
+   "https://www.sothebysrealty.sa/projects.xml"
+  ],
+  "include": "^/en/project/[^/]+$"
+ },
+ {
+  "id": "hassad-real-estate",
+  "name": "Hassad Real Estate",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-zamiliah-investment-company",
+  "name": "Al Zamiliah Investment Company",
+  "category": "company",
+  "site": "alzamiliah.com",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "seeds": [
+   "/ar",
+   "/ar/projects"
+  ],
+  "include": "^/ar/projects/[^/]+$"
+ },
+ {
+  "id": "hawazen-real-estate",
+  "name": "Hawazen Real Estate",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "kind": "project",
+  "why": "nosite"
+ },
+ {
+  "id": "maarej-real-estate",
+  "name": "Maarej Real Estate",
+  "category": "company",
+  "site": "maarej.com.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/projects/[^/]+$",
+  "city": "jeddah"
+ },
+ {
+  "id": "al-ghazali-real-estate",
+  "name": "Al Ghazali Real Estate",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "darco-real-estate",
+  "name": "Darco Real Estate",
+  "category": "company",
+  "site": "darco.sa",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "abraj-jeddah-real-estate",
+  "name": "Abraj Jeddah Real Estate",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-murad-real-estate",
+  "name": "Al Murad Real Estate",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-rawaby-real-estate",
+  "name": "Al Rawaby Real Estate",
+  "category": "company",
+  "site": "alrawaby.sa",
+  "tier": "facts",
+  "why": "copy",
+  "include": "^/property/[^/]+/?$",
+  "city": "jeddah"
+ },
+ {
+  "id": "al-mousa-real-estate-development",
+  "name": "Al Mousa Real Estate Development",
+  "category": "company",
+  "site": "almosa.com.sa",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/projects/"
+  ],
+  "include": "^/projects/[^/?]+/?$"
+ },
+ {
+  "id": "madain-real-estate",
+  "name": "Madain Real Estate",
+  "category": "company",
+  "site": "madain.com.sa",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "include": "^/properties/[^/]+/?$"
+ },
+ {
+  "id": "tamlik-al-nahdi",
+  "name": "Tamlik Al Nahdi",
+  "category": "company",
+  "site": "tamlikalnahdi.com",
+  "tier": "index",
+  "seeds": [
+   "/"
+  ],
+  "include": "\\?project=[^&]+$",
+  "kind": "project"
+ },
+ {
+  "id": "al-muayyad",
+  "name": "Al Muayyad",
+  "category": "company",
+  "site": "almuayyad.sa",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "include": "^/projects/[^/]+$",
+  "city": "jeddah"
+ },
+ {
+  "id": "buruj-al-qimma",
+  "name": "Buruj Al Qimma",
+  "category": "company",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "diyar-al-oula",
+  "name": "Diyar Al Oula",
+  "category": "company",
+  "site": "diyaraloula.com",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "mabani-jeddah",
+  "name": "Mabani Jeddah",
+  "category": "company",
+  "site": "mabanijeddah.com",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/projects"
+  ],
+  "include": "^/projects/\\d+$",
+  "city": "jeddah"
+ },
+ {
+  "id": "refad",
+  "name": "Refad",
+  "category": "company",
+  "site": "refad.com.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "nhc",
+  "name": "NHC",
+  "category": "developer",
+  "site": "www.nhc.sa",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/",
+   "/real-estate-development/projects/"
+  ],
+  "include": "/real-estate-development/projects/\\d+"
+ },
+ {
+  "id": "roshn",
+  "name": "ROSHN",
+  "category": "developer",
+  "site": "www.roshngroup.com",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "include": "^/(communities/)?(sedra|warefa|alarous|almanar|aldanah|alfulwa|marafy)$",
+  "seeds": [
+   "/communities",
+   "/"
+  ],
+  "maps": [
+   "https://www.roshngroup.com/none.xml"
+  ]
+ },
+ {
+  "id": "mada-properties",
+  "name": "Mada Properties",
+  "category": "developer",
+  "site": "madaproperties.sa",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/ar/projects"
+  ],
+  "include": "^/ar/projects/[^/?]+$"
+ },
+ {
+  "id": "dar-al-arkan",
+  "name": "Dar Al Arkan",
+  "category": "developer",
+  "site": "www.daralarkan.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/en/portfolio/[^/]+$"
+ },
+ {
+  "id": "retal",
+  "name": "Retal",
+  "category": "developer",
+  "site": "retal.com.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "al-akaria-sreco",
+  "name": "Al Akaria (SRECO)",
+  "category": "developer",
+  "site": "www.al-akaria.com",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "dar-wa-emaar",
+  "name": "Dar wa Emaar",
+  "category": "developer",
+  "site": "darwaemaar.com",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "alargan",
+  "name": "Alargan",
+  "category": "developer",
+  "site": "alargan.com.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/property/[^/]+/?$"
+ },
+ {
+  "id": "rafal",
+  "name": "Rafal",
+  "category": "developer",
+  "site": "rafal.com.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/communities/[^/]+$",
+  "seeds": [
+   "/communities"
+  ]
+ },
+ {
+  "id": "maskan-arabia",
+  "name": "Maskan Arabia",
+  "category": "developer",
+  "site": "www.maskanarabia.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/مشروع-[^/]+/?$",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "wafi-rega",
+  "name": "Wafi (REGA)",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "wjhatna",
+  "name": "Wjhatna",
+  "category": "developer",
+  "site": "wjhatna.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/product/[^/]+$",
+  "city": "jeddah"
+ },
+ {
+  "id": "erth-real-estate",
+  "name": "Erth Real Estate",
+  "category": "developer",
+  "site": "erth.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/properties/[^/]+/?$"
+ },
+ {
+  "id": "osus-real-estate",
+  "name": "OSUS Real Estate",
+  "category": "developer",
+  "site": "osus.com.sa",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "include": "^/projects/[^/]+/?$"
+ },
+ {
+  "id": "zamil-real-estate",
+  "name": "Zamil Real Estate",
+  "category": "developer",
+  "site": "zamilrealestate.com",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/en/residential",
+   "/en/commercial"
+  ],
+  "include": "^/en/(residential|commercial)/[^/?]+$"
+ },
+ {
+  "id": "midad-real-estate",
+  "name": "Midad Real Estate",
+  "category": "developer",
+  "site": "www.midad.com.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "dar-global",
+  "name": "Dar Global",
+  "category": "developer",
+  "site": "darglobal.co.uk",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/projects?/(?!properties-in)[^/?]+/?$"
+ },
+ {
+  "id": "diriyah-company",
+  "name": "Diriyah Company",
+  "category": "developer",
+  "site": "www.diriyahcompany.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "ajdan-real-estate-development",
+  "name": "Ajdan Real Estate Development",
+  "category": "developer",
+  "site": "ajdan.com",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "tazayud-real-estate-development",
+  "name": "Tazayud Real Estate Development",
+  "category": "developer",
+  "site": "www.tazayud.sa",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "include": "^/ar/hayat-communities/[^/?]+$",
+  "seeds": [
+   "/hayat-communities"
+  ]
+ },
+ {
+  "id": "rakez-real-estate",
+  "name": "Rakez Real Estate",
+  "category": "developer",
+  "site": "rakez.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/en/project/\\d+",
+  "city": "riyadh",
+  "must": "\\bAvailable\\b.*\\bAvailable\\b"
+ },
+ {
+  "id": "jenan-fadak-real-estate-development-and-investment",
+  "name": "Jenan Fadak Real Estate Development and Investment",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-muhanad-real-estate",
+  "name": "Al Muhanad Real Estate",
+  "category": "developer",
+  "site": "almuhanad.com",
+  "tier": "index",
+  "include": "^/property/[^/]+/?$",
+  "city": "jeddah"
+ },
+ {
+  "id": "masar-jeddah",
+  "name": "Masar Jeddah",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "kayan-al-masiya-real-estate",
+  "name": "Kayan Al Masiya Real Estate",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "rawafed-real-estate",
+  "name": "Rawafed Real Estate",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "bunyan-amin",
+  "name": "Bunyan Amin",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "tilal-real-estate",
+  "name": "Tilal Real Estate",
+  "category": "developer",
+  "site": "tilalre.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/property/[^/]+/?$"
+ },
+ {
+  "id": "avior",
+  "name": "Avior",
+  "category": "developer",
+  "site": "avior.sa",
+  "tier": "index",
+  "include": "^/property/[^/]+/?$"
+ },
+ {
+  "id": "al-ramz-real-estate",
+  "name": "Al Ramz Real Estate",
+  "category": "developer",
+  "site": "alramzre.com",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "dar-bayat",
+  "name": "Dar Bayat",
+  "category": "developer",
+  "site": "darbayat.com",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "arweqah",
+  "name": "Arweqah",
+  "category": "developer",
+  "site": "arweqah.com",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "rawas-real-estate",
+  "name": "Rawas Real Estate",
+  "category": "developer",
+  "site": "rawas.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/project/[^/]+/?$",
+  "city": "riyadh"
+ },
+ {
+  "id": "abdulmohsin-al-rossais-sons",
+  "name": "Abdulmohsin Al Rossais & Sons",
+  "category": "developer",
+  "site": "alrossais.com",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project"
+ },
+ {
+  "id": "reportage-real-estate",
+  "name": "Reportage Real Estate",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "magna-group",
+  "name": "Magna Group",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "makkiyoon-urban-developers",
+  "name": "Makkiyoon Urban Developers",
+  "category": "developer",
+  "site": "makkiyoon.com",
+  "tier": "index",
+  "kind": "project",
+  "city": "makkah",
+  "include": "^/projects/[^/]+/?$",
+  "seeds": [
+   "/our-projects/",
+   "/"
+  ]
+ },
+ {
+  "id": "pan-kingdom-real-estate",
+  "name": "Pan Kingdom Real Estate",
+  "category": "developer",
+  "site": "pankingdom.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/(مشروع-[^/]+|[^/]*-commercial-project[^/]*)/?$",
+  "seeds": [
+   "/properties/",
+   "/"
+  ]
+ },
+ {
+  "id": "hamad-mohammed-bin-saedan-real-estate",
+  "name": "Hamad Mohammed Bin Saedan Real Estate",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "kind": "project",
+  "why": "nosite"
+ },
+ {
+  "id": "dorrah-real-estate",
+  "name": "Dorrah Real Estate",
+  "category": "developer",
+  "site": "dorrah.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/projects/[^/]+/?$",
+  "city": "riyadh"
+ },
+ {
+  "id": "alhazem-real-estate-development",
+  "name": "Alhazem Real Estate Development",
+  "category": "developer",
+  "site": "alhazem.com.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/projects/[^/]+$"
+ },
+ {
+  "id": "thakher-development",
+  "name": "Thakher Development",
+  "category": "developer",
+  "site": "thakher.com",
+  "tier": "index",
+  "kind": "project"
+ },
+ {
+  "id": "rikaz",
+  "name": "Rikaz",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "tpp",
+  "name": "TPP",
+  "category": "developer",
+  "site": "tpp.com.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/tpp_project/[^/]+/?$"
+ },
+ {
+  "id": "al-burooj-real-estate-development",
+  "name": "Al Burooj Real Estate Development",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "sama-al-bunyan",
+  "name": "Sama Al Bunyan",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "ayan-real-estate",
+  "name": "Ayan Real Estate",
+  "category": "developer",
+  "site": "ayanre.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/project/[^/]+/?$"
+ },
+ {
+  "id": "tameer-integrated",
+  "name": "Tameer Integrated",
+  "category": "developer",
+  "site": "www.tameer.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "rawiz-investment",
+  "name": "Rawiz Investment",
+  "category": "developer",
+  "site": "rawiz.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/rwiz-project/[^/]+/?$",
+  "seeds": [
+   "/مشاريعنا/",
+   "/"
+  ]
+ },
+ {
+  "id": "deal-real-estate",
+  "name": "Deal Real Estate",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "tahqiq-al-amal",
+  "name": "Tahqiq Al Amal",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "makarem-al-jood-real-estate",
+  "name": "Makarem Al Jood Real Estate",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-otair-real-estate-group",
+  "name": "Al Otair Real Estate Group",
+  "category": "developer",
+  "site": "alotair.com",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/projects/[^/]+/[^/]+/?$"
+ },
+ {
+  "id": "basri-developments",
+  "name": "Basri Developments",
+  "category": "developer",
+  "site": "basridevelopments.com",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "include": "^/project/[^/]+/?$",
+  "city": "jeddah"
+ },
+ {
+  "id": "wahadat",
+  "name": "Wahadat",
+  "category": "developer",
+  "site": "wahadat.sa",
+  "tier": "handoff",
+  "why": "terms"
+ },
+ {
+  "id": "maheer-real-estate",
+  "name": "Maheer Real Estate",
+  "category": "developer",
+  "site": "maheer.sa",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "wakan-development-and-real-estate-investment",
+  "name": "Wakan Development and Real Estate Investment",
+  "category": "developer",
+  "site": "wakan.sa",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/EstateProjects"
+  ],
+  "include": "^/EstateProjects/Detail/\\d+"
+ },
+ {
+  "id": "yamam-real-estate-development",
+  "name": "Yamam Real Estate Development",
+  "category": "developer",
+  "site": "yamam.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/projects/[^/]+$"
+ },
+ {
+  "id": "sak-real-estate",
+  "name": "Sak Real Estate",
+  "category": "developer",
+  "site": "sak.sa",
+  "tier": "index",
+  "kind": "project",
+  "seeds": [
+   "/"
+  ]
+ },
+ {
+  "id": "azdan-real-estate-development",
+  "name": "Azdan Real Estate Development",
+  "category": "developer",
+  "site": "azdan.sa",
+  "tier": "index",
+  "kind": "project",
+  "include": "^/single/\\d+/",
+  "seeds": [
+   "/projects?cat=1",
+   "/projects?cat=2"
+  ],
+  "maps": [
+   "https://azdan.sa/sitemap.xml"
+  ]
+ },
+ {
+  "id": "al-saedan-real-estate",
+  "name": "Al Saedan Real Estate",
+  "category": "developer",
+  "site": "alsaedan.com",
+  "tier": "facts",
+  "why": "copy",
+  "include": "^/sales/unit/\\d+",
+  "purpose": "sale"
+ },
+ {
+  "id": "al-saedan-real-estate-rental-compounds",
+  "name": "Al Saedan Real Estate (rental compounds)",
+  "category": "developer",
+  "site": "alsaedan.com",
+  "tier": "facts",
+  "why": "copy",
+  "kind": "project",
+  "purpose": "rent",
+  "include": "^/projects/\\d+"
+ },
+ {
+  "id": "jeddah-municipality-serviced-apartments",
+  "name": "Jeddah Municipality (serviced apartments)",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "al-munaffithoon",
+  "name": "Al Munaffithoon",
+  "category": "developer",
+  "site": "",
+  "tier": "none",
+  "why": "nosite"
+ },
+ {
+  "id": "miskan",
+  "name": "Miskan",
+  "category": "developer",
+  "site": "miskan.com.sa",
+  "tier": "index",
+  "kind": "project"
+ }
+]

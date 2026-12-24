@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dira | Property for rent and sale in Saudi Arabia</title>
+<meta name="description" content="Search homes, land and new projects across Saudi Arabia in one sentence, with registered government prices beside every listing.">
+<meta property="og:title" content="Dira | Property for rent and sale in Saudi Arabia">
+<meta property="og:description" content="One sentence finds your next home in Saudi Arabia.">
+<meta name="theme-color" content="#1d2156">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com blob:; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://tiles.openfreemap.org https://unpkg.com; worker-src blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="data/listings.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="app.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#list" data-t="skip"></a>
+
+<header class="bar">
+  <a class="brand" href="./" aria-label="Dira"><svg viewBox="0 0 34 22" aria-hidden="true"><path d="M1 21 9 7l8 14zM17 21l8-14 8 14zM9 13 17-1l8 14z"/></svg><span data-t="brand"></span></a>
+  <nav>
+    <button type="button" id="savedBtn" class="link" aria-pressed="false"></button>
+    <button type="button" id="sourcesBtn" class="link" data-t="sources"></button>
+    <button type="button" id="langBtn" class="link" lang="ar">العربية</button>
+  </nav>
+</header>
+
+<main>
+  <section class="ask" aria-label="Search">
+    <h1 id="sentence" class="sentence"></h1>
+    <div class="say">
+      <input id="say" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false">
+      <p id="heard" class="heard" role="status"></p>
+    </div>
+  </section>
+
+  <section class="tools">
+    <p id="count" class="count" role="status"></p>
+    <label class="sort"><span data-t="sort"></span><select id="sort"></select></label>
+    <button type="button" id="areaBtn" class="chip" hidden></button>
+    <button type="button" id="handoffBtn" class="handoff"></button>
+  </section>
+
+  <div class="split">
+    <section id="list" class="list" tabindex="-1" aria-label="Results"></section>
+    <section class="mapwrap" aria-label="Map"><div id="map"></div></section>
+  </div>
+  <button type="button" id="flip" class="flip"></button>
+</main>
+
+<dialog id="sheet" class="sheet"></dialog>
+<dialog id="panel" class="panel"></dialog>
+<div id="placeBox" class="placebox" hidden>
+  <input id="placeInput" type="text" role="combobox" aria-expanded="true" aria-controls="placeList" aria-autocomplete="list" autocomplete="off">
+  <ul id="placeList" role="listbox"></ul>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<noscript>Dira needs JavaScript to search.</noscript>
+<script src="app.js" type="module"></script>
+</body>
+</html>
