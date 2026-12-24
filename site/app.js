@@ -1,6 +1,6 @@
 // Dira: everything runs in the browser. No server and no tracking of its own. Only the Google part (portals.html) talks to Google.
 // The id of a Google Programmable Search Engine that covers the portals (not a secret). Empty: that part stays off.
-const GOOGLE = "b5cae85ef4bbe4b36";
+const GOOGLE = "";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
