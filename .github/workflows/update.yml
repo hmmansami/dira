@@ -56,3 +56,8 @@ jobs:
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Set the timer for the next update
+        if: always()
+        run: gh workflow run next.yml -R "${{ github.repository }}" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

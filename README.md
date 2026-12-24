@@ -11,6 +11,7 @@ One search over property listings in Saudi Arabia, with a link to every original
 - `site/`: the whole website. No server and no database.
 - `site/portals.html` and `site/portals.js`: listings on Aqar, Bayut, Wasalt, Haraj and others inside Dira's own list, through Google's official search element. Put the search engine's id in `GOOGLE` at the top of `site/app.js`; while it is empty this part stays off. The engine belongs to the owner's Google account (programmablesearchengine.google.com). Never test it with a script: Google answers bursts with a robot check, so the tests here block it.
 - `.github/workflows/update.yml`: runs all of the above every hour and publishes.
+- `.github/workflows/next.yml`: waits about an hour after each update and starts the next one, because GitHub skips many scheduled runs. Disable it to stop the updates.
 
 Run it locally:
 

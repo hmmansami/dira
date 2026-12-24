@@ -1,0 +1,19 @@
+# GitHub often skips scheduled runs. So each update starts this one, which waits (the "hourly" environment
+# has a wait timer, which uses no machine) and then starts the next update. To stop the loop, disable this workflow.
+name: Start the next update
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: next
+  cancel-in-progress: true      # only one timer at a time: a newer update replaces the older timer
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: hourly
+    steps:
+      - run: gh workflow run update.yml -R "${{ github.repository }}" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
