@@ -174,12 +174,11 @@
   "name": "RightCompound",
   "category": "company",
   "site": "rightcompound.com",
-  "tier": "facts",
-  "why": "copy",
+  "tier": "handoff",
+  "why": "blocks",
   "kind": "project",
   "purpose": "rent",
-  "include": "^/compounds/[a-z-]+/(?!.*(apartments|villas|studios|townhouses|for-rent|area))[^/]+$",
-  "gap": 2
+  "include": "^/compounds/[a-z-]+/(?!.*(apartments|villas|studios|townhouses|for-rent|area))[^/]+$"
  },
  {
   "id": "compoundin",

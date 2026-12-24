@@ -20,6 +20,10 @@ def need(ok, msg):
         bad.append(msg)
 
 
+last = Path("/tmp/last-status.json")     # what is live now, saved by the hourly job
+if last.exists():
+    before = json.loads(last.read_text("utf8")).get("listings", 0)
+    need(len(rows) >= 0.6 * before, f"no sudden loss of listings ({before} before, {len(rows)} now)")
 blocked = {i for i, s in enumerate(sources) if s["tier"] in ("handoff", "none")}
 facts_only = {i for i, s in enumerate(sources) if s["tier"] == "facts"}
 need(len(rows) >= 1500, f"{len(rows)} listings (at least 1500)")

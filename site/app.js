@@ -396,6 +396,7 @@ function handoffs() {
     wasalt: [`https://wasalt.sa/en/${["apartments", "villas"].includes(plural) ? plural : "properties"}-for-${rent ? "rent" : "sale"}-in-${slug || "saudi-arabia"}`, exact],
     haraj: ["https://haraj.com.sa/tags/" + encodeURIComponent(`${harajCity ? `${harajCity}_` : ""}${harajType}`), exact],
     deal: ["https://dealapp.sa/ar/" + e(`السوق/الاعلانات/${arCity ? arCity.replace(/ /g, "_") : "عقارات_المملكة"}/${dealType}/${rent ? "للإيجار" : "للبيع"}`), exact],
+    rightcompound: rent ? [`https://rightcompound.com/compounds${["riyadh", "jeddah", "khobar"].includes(en) ? `/${en}` : ""}`, exact] : null,
     compoundin: rent ? [`https://compoundin.com/compounds/${["riyadh", "jeddah", "khobar"].includes(en) ? en : ""}`, exact] : null,
   };
   return S.map((s, i) => {
