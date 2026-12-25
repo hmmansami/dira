@@ -9,10 +9,15 @@
   const target = (r) => { try { const u = new URL(r.url); return new URL((u.hostname === "www.google.com" && u.searchParams.get("q")) || r.url); } catch { return null; } };
   const plain = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
+  // In running text a sum can be an income, an instalment or a rent. Only one marked as the price counts: a label, or the riyal sign.
+  function marked(text) {
+    const m = text.match(/(?:^|[\s.·|])(?:السعر|سعر البيع|سعر الإيجار|Price)\s*:?\s*(?:SAR|ر\.س)?\s*([\d,]{5,})(?![\d,]|(?:\.\d+)?\s*(?:ريال|SAR|ر\.س)?\s*(?:للمتر|\/ ?م))/i) || text.match(/([\d,]{5,}) ?[§⃁](?!\s*[\d,]{5,} ?[§⃁])/);
+    return m && [m[0], m[1]];
+  }
   // Price, rooms and size, only when the result itself states them in a fixed form.
   function facts(r) {
     const m = r.richSnippet?.metatags || {}, d = plain(m.ogDescription || m.twitterDescription), title = plain(m.ogTitle || r.titleNoFormatting), head = d.split("رقم")[0], f = {};
-    const en = d.match(/for (?:rent|sale) in .{3,70}? for ([\d,]+) SAR(?: (yearly|monthly|daily))?/i), ar = head.match(/ل?ل(?:إيجار|بيع)،.*?([\d,]+) ريال(?: (سنوي|شهري|يومي))?/), at = title.match(/ at ([\d,]{4,})/), said = `${title} ${r.contentNoFormatting}`.match(/([\d,]{5,}) ?(?:ر\.س|ريال|SAR)|(?:SAR|ر\.س) ?([\d,]{5,})/);
+    const en = d.match(/for (?:rent|sale) in .{3,70}? for ([\d,]+) SAR(?: (yearly|monthly|daily))?/i), ar = head.match(/ل?ل(?:إيجار|بيع)،.*?([\d,]+) ريال(?: (سنوي|شهري|يومي))?/), at = title.match(/ at ([\d,]{4,})/), said = title.match(/([\d,]{5,}) ?(?:ر\.س|ريال|SAR)|(?:SAR|ر\.س) ?([\d,]{5,})/) || marked(plain(r.contentNoFormatting));
     if (en) Object.assign(f, { price: number(en[1]), per: { yearly: "year", monthly: "month", daily: "day" }[en[2]?.toLowerCase()] });
     else if (ar) Object.assign(f, { price: number(ar[1]), per: { سنوي: "year", شهري: "month", يومي: "day" }[ar[2]] });
     else if (at || said) f.price = number(at ? at[1] : said[1] || said[2]);
