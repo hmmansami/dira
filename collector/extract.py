@@ -1,16 +1,16 @@
 """Turn any property page into one clean record of facts.
 
-Layers, best first: JSON-LD, then meta tags, then visible text. No headless
-browser and no per-site scraper: one parser handles every source.
+Read JSON-LD, meta tags and visible text. For known listing templates,
+prefer the advert’s own labelled fields over page-wide matches.
 """
 import html
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import math
 import re
 from urllib.parse import unquote, urljoin
 
-from places import find_city, find_district
+from places import CITIES, district_by_name, find_city, find_district, km
 
 DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫٬", "01234567890123456789.,")
 
@@ -222,8 +222,161 @@ def features(text):
     return out
 
 
+def labelled(lines, label, offset=1):
+    """Only the value adjacent to a known field, never the next listing's description."""
+    if label in lines:
+        i = lines.index(label) + offset
+        if 0 <= i < len(lines):
+            return lines[i]
+    return ""
+
+
+def asking_price(value):
+    """An explicit total, including compound Arabic amounts like مليون و 950 ألف."""
+    value = re.sub(rf"\s*{CUR}$", "", value).strip()
+    if re.fullmatch(r"(?:\d{1,3}(?:,\d{3})+|\d{5,9})", value):
+        return int(value.replace(",", ""))
+    value = value.replace("ألف", "الف")
+    m = re.fullmatch(r"(?:(\d{1,3}(?:\.\d{1,6})?)\s*)?مليون(?:\s*و?\s*(\d{1,3})\s*الف)?", value)
+    if m:
+        return round(float(m[1] or 1) * 1_000_000 + int(m[2] or 0) * 1000)
+    m = re.fullmatch(r"(\d{1,3}(?:\.\d+)?)\s*الف", value)
+    return round(float(m[1]) * 1000) if m else None
+
+
+def sakan_pin(r, lat, lng):
+    # Some sellers leave the map at a city centre. Avoid reporting those as exact pins.
+    city, district = r["city"], r["district"]
+    if not city or not in_saudi(lat, lng):
+        return
+    distance = km(lat, lng, *CITIES[city][2:4])
+    if distance < 0.5 or distance > 70:
+        return
+    if district and district[2] and km(lat, lng, *district[2:4]) > 5:
+        return
+    r["lat"], r["lng"] = round(lat, 5), round(lng, 5)
+
+
+def listing_fields(r, src, lines, page):
+    """Give explicitly labelled listing fields precedence over unstructured prose."""
+    sid = src.get("id")
+    if sid == "sakan":
+        if any("no longer available" in line.lower() for line in lines[:30]):
+            return False
+        if labelled(lines, "Status").lower() in ("inactive", "sold", "rented", "expired"):
+            return False
+        # Sakan distinguishes parcel size from built-up area.
+        size = re.fullmatch(rf"{NUM}\s*m²", labelled(lines[:90], "Size"))
+        if size and 12 <= num(size[1]) <= 5_000_000:
+            r["area"] = num(size[1])
+        # The last component is a district, even if the city itself contains
+        # a district name (e.g. Hafar Al-Batin, Al Yarmuk).
+        address = next((line for line in lines[:25] if line.startswith("Saudi Arabia, ")), "")
+        if address.count(",") == 3:
+            name = address.rsplit(",", 1)[1].strip()
+            r["district"] = district_by_name(r["city"], name) or r["district"]
+        r["lat"] = r["lng"] = None
+        pin = re.search(r"var show_exact_location\s*=\s*true;.{0,300}?new google\.maps\.LatLng\((\d+\.\d+),\s*(\d+\.\d+)\)", page, re.S)
+        if pin and not re.search(r"var has_latLng\s*=\s*false", page):
+            sakan_pin(r, float(pin[1]), float(pin[2]))
+    elif sid == "daraa":
+        # Other statuses include مُباعة (sold) and محجوزة (reserved).
+        if labelled(lines, "حالة الشقة") != "متاحة":
+            return False
+        if "بعد خصم الدعم السكني" in lines:
+            r["price"] = None
+    elif sid == "aqar-salam":
+        # The bare amount before the overview is the seller's price. Related
+        # ads and the page footer also contain prices and district names.
+        lines = lines[:lines.index("عقارات مشابهة")] if "عقارات مشابهة" in lines else lines
+        if "نظرة عامة" not in lines or labelled(lines, "حالة العقار") not in ("جاهز", "جديد", "تحت الانشاء", "تحت الإنشاء"):
+            return False
+        amount = asking_price(labelled(lines, "نظرة عامة", -1))
+        if not amount:
+            for line in lines:
+                m = re.fullmatch(r"(?:السعر(?: المطلوب)?|(?:ال)?مطلوب)\s*:?\s*(.+?)(?: صافي| نهائي)?", line)
+                if m and (amount := asking_price(m[1])):
+                    break
+        r["price"] = amount
+        r["type"] = first_type(labelled(lines, "نوع العقار").replace("أراضى", "أراضي")) or r["type"]
+        field = labelled(lines, "نظرة عامة", -2)
+        r["district"] = find_district(r["city"], field, lines[0])
+        if not r["district"] and re.match(r"^(?:مخطط |جوهرة العروس)", field):
+            r["district"] = [field, "", None, None]
+        area = re.fullmatch(rf"{NUM}\s*(?:متر|م²|م)?", labelled(lines, "المساحة"))
+        r["area"] = num(area[1]) if area and 12 <= num(area[1]) <= 5_000_000 else None
+        for name, label in (("beds", "غرف نوم"), ("baths", "الحمام")):
+            val = labelled(lines, label)
+            r[name] = int(val) if val.isdigit() and 0 < int(val) < 40 else None
+    elif sid == "amlak-al-ahsa":
+        # Expired adverts remain in this sitemap. Ignore the table of other
+        # available plots under the main listing.
+        lines = lines[:lines.index("عروض المخطط")] if "عروض المخطط" in lines else lines
+        expiry = labelled(lines, "ينتهي في:")
+        if not re.fullmatch(r"20\d\d-\d\d-\d\d", expiry) or expiry < datetime.now(timezone.utc).date().isoformat():
+            return False
+        r["expires"] = expiry
+        specs = lines[:lines.index("الحصول على المزيد من المعلومات")] if "الحصول على المزيد من المعلومات" in lines else lines
+        r["type"] = first_type(labelled(specs, "نوع العقار")) or r["type"]
+        r["purpose"] = purpose_of(labelled(specs, "نوع العقد")) or r["purpose"]
+        area = num(labelled(specs, "المساحة"))
+        r["area"] = area if area and 12 <= area <= 5_000_000 else None
+        r["price"] = asking_price(labelled(specs, "السعر"))
+        qualifier = labelled(specs, "السعر", 2)
+        if "سوم" in qualifier:
+            r["price"] = None
+        if qualifier == "سعر المتر":
+            unit = num(labelled(specs, "السعر"))
+            r["price"] = round(unit * area) if unit and 0 < unit <= 60000 and r["area"] else None
+        district = labelled(specs, "الحي").split(" /")[0]
+        if district and district != "-":
+            r["district"] = district_by_name(r["city"], district) or [district, "", None, None]
+    elif sid == "saaei":
+        # The project average (متوسط السعر) is not a unit price. The unit's
+        # own price is next to its area above the specifications.
+        unavailable = {"مباع", "مباعة", "محجوز", "محجوزة", "غير فعال", "منتهي", "منتهية"}
+        if any(s in lines[:30] for s in ("استفسر عن المشروع", "استفسر عن المخطط")):
+            return False
+        if any(re.sub(r"[\u064b-\u0652]", "", l) in unavailable for l in lines[:20]):
+            return False
+        licence = labelled(lines, "ترخيص الاعلان", 3)
+        if LICENCE.fullmatch(licence):
+            r["licence"] = licence
+        address = labelled(lines, "رخصة فال", 4).split(" - ")
+        city = find_city(address[1]) if len(address) == 2 else None
+        if city and re.fullmatch(r"[ء-ي0-9 ]{2,44}", address[0]):
+            r["city"] = city
+            r["district"] = district_by_name(r["city"], address[0]) or [address[0], "", None, None]
+        # Plots in the same development can share a licence, area, map pin,
+        # and price. The official block and plot numbers distinguish them.
+        plot = re.search(r"قطعة (?:رقم )?(\d+)،? بلوك (\d+)\b", lines[0]) if lines else None
+        if r["type"] == "land" and plot:
+            r["plot"] = f"{plot[2]}/{plot[1]}"
+            r["name"] = f"قطعة {plot[1]}، بلوك {plot[2]}"
+        r["price"] = None
+        if "المساحة الاجمالية" in lines:
+            unit = lines[lines.index("المساحة الاجمالية"):]
+            area = num(labelled(unit, "المساحة الاجمالية"))
+            if not area or not 12 <= area <= 5_000_000:
+                return False
+            r["area"] = area
+            for line in unit[:10]:
+                m = re.fullmatch(rf"(السعر|سعر المتر)\s*:?\s*{NUM}\s*(?:{CUR})?", line)
+                if m:
+                    value = num(m[2])
+                    if m[1] == "السعر":
+                        r["price"] = round(value)
+                    elif r["type"] == "land" and r["purpose"] == "sale" and 0 < value <= 60000:
+                        r["price"] = round(value * area)
+                    break
+    return True
+
+
 def extract(page, url, src):
     """Return a dict of facts, or None when the page is not a usable, live listing."""
+    if src.get("id") == "alkhdair":
+        from alkhdair import parse
+        return parse(page, url, src)
     path = unquote(url)
     title = meta(page, "og:title", "twitter:title")
     m = re.search(r"(?is)<title[^>]*>(.*?)</title>", page)
@@ -422,5 +575,7 @@ def extract(page, url, src):
         return r if city and 2 < len(name) else None
 
     r["name"] = None
+    if not listing_fields(r, src, lines, page):
+        return None
     usable = r["type"] and r["purpose"] and city and (r["price"] or r["area"])
     return r if usable else None

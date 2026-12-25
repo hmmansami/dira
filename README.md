@@ -1,24 +1,34 @@
 # Dira
 
-One search over property listings in Saudi Arabia, with a link to every original ad.
+[Explore the map](https://hmmansami.github.io/dira/) · [Properties only](https://hmmansami.github.io/dira/?units=1) · [With price, photo and advertiser coordinates](https://hmmansami.github.io/dira/?units=1&priced=1&photos=1&exact=1) · [Latest build counts](https://hmmansami.github.io/dira/data/status.json)
 
-- `sources.json`: every source and how it may be used. `index` shows facts and a preview photo, `facts` shows facts only, `handoff` is never collected (its terms or servers refuse bots, or its pages can't be read accurately): Dira only links to it, `none` has no confirmed website.
-- `collector/collect.py`: reads each permitted site's sitemap, fetches only new or changed pages, obeys robots.txt, stops when refused.
-- `collector/build_site.py`: removes duplicates and bad prices, writes `site/data`.
-- Per-source switches in `sources.json`: `draw` (needs a real browser), `plans` (pictures are mostly floor plans), `signs` (pictures are "for sale" signs, not used), `big` (huge pictures, resized through wsrv.nl), `strict` (publish only pages read with the current rules), `rev` (raise to read one site again).
-- `collector/check.py`: blocks publishing when something looks wrong.
-- `collector/smoke.py`: opens the built page in a real browser and blocks publishing if it crashes or shows nothing.
-- `site/`: the whole website. No server and no database.
-- `site/portals.html` and `site/portals.js`: homes on Aqar, Bayut, Wasalt, Property Finder, Tuba and others through Google's official search element. Google's terms: show every result whole, in its order, with its ads, never mixed with Dira's own list, never stored. Which pages count as a home is set in the search engine's own list of page patterns (programmablesearchengine.google.com, the owner's account). Never test it with a script: Google answers with a robot check.
-- `.github/workflows/update.yml`: runs all of the above every hour and publishes.
-- `.github/workflows/next.yml`: waits about an hour after each update and starts the next one, because GitHub skips many scheduled runs. Disable it to stop the updates.
+The bilingual map and card list share one local index. Search by city, district, property or project and combine filters. Click a group to see the properties at that point. Yellow markers denote a shared city or district center. A source pin is the location supplied in an ad, without independent surveying. Each detail view links to the original offer.
 
-Run it locally:
+## What the numbers mean
 
-    uv run --with httpx --with playwright python collector/collect.py --minutes 5
-    python3 collector/build_site.py && python3 collector/check.py
-    python3 -m http.server 4173 --directory site
+The build reports individual offers separately from project pages. A development counts once as a project. Its potential inventory is never added to the property count. Source counts include alternate ad links. Summing source totals can double-count listings. Prices, photo URLs, ad coordinates and licence numbers describe populated fields. The software cannot certify that every property is available, unique or independently verified.
 
-To remove a source, set its `tier` to `handoff`. Its listings disappear on the next run.
+## Collection and publication
 
-Data: Ministry of Justice and Real Estate General Authority (KSA Open Data License), district names from OpenStreetMap contributors (ODbL). Listings belong to the sites they link to.
+- The registry in `sources.json` controls collection. Only `index` and `facts` are collected. The latter omits photographs. `handoff` and `none` are disabled. Confirm access and permitted use before enabling a publisher. Remove a publisher from the public index by disabling it and rebuilding.
+- `collector/collect.py` checks published sitemaps and permitted seed pages. New and changed URLs take priority. A bounded rotation revisits undated pages after 12–24 hours and dated pages after 4–10 days. Source-specific gaps and longer rest intervals take precedence. Failures and refusals are recorded. A failed fetch is distinct from a confirmed removal.
+- `collector/extract.py` combines structured data and labelled fields. Bump the source's `rev` to recheck it in batches. `priceRequiresCurrent` suppresses prices from earlier parsers. `currentOnly` excludes records awaiting a new availability check.
+- `collector/build_site.py` removes known expired and stale records, filters improbable prices and groups ads using licence, parcel, size, location, price and shared gallery URLs. The location flag distinguishes publisher coordinates, district centers and city centers.
+- The scheduled GitHub Actions workflow merges the latest published snapshot, refreshes enabled sources, checks the build and deploys to GitHub Pages. The existing hourly timer supplements the cron schedule. Actual intervals depend on runner availability and source limits. A push ships the merged snapshot without waiting for another crawl.
+- `collector/stage.py` produces the deployable directory with eight real, ranked cards inline. Filtered links load directly into their requested results. Only the generated JavaScript hash is added to the content security policy. The remainder of the index, map and gallery load separately.
+
+## Run locally
+
+Use Python 3.10 or later, uv and Chrome.
+
+```sh
+uv run --with httpx==0.28.1 --with playwright==1.55.0 python collector/collect.py --minutes 5
+uv run --with httpx==0.28.1 python collector/test_pipeline.py
+uv run python collector/build_site.py
+uv run python collector/check.py
+uv run python collector/stage.py
+uv run --with playwright==1.55.0 python collector/smoke.py .publish
+python3 -m http.server 4173 --directory .publish
+```
+
+For an offline data rebuild, skip collection and use the checked-in snapshot. Market context uses Ministry of Justice and Real Estate General Authority data under the KSA Open Data License. District names come from OpenStreetMap contributors under ODbL. The map uses MapLibre and OpenFreeMap. Listings and photos belong to the respective publishers.

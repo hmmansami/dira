@@ -31,17 +31,22 @@ jobs:
           curl -fsSL --max-time 60 "${{ steps.pages.outputs.base_url }}/data/state.json.gz" -o /tmp/state.json.gz \
             && gzip -t /tmp/state.json.gz && python3 collector/merge.py /tmp/state.json.gz data/state.json.gz || echo "Using the state in the repository"
           curl -fsSL --max-time 30 "${{ steps.pages.outputs.base_url }}/data/status.json" -o /tmp/last-status.json || rm -f /tmp/last-status.json
+      # A push already contains a tested snapshot. Scheduled and manually dispatched
+      # runs refresh it independently so a slow origin never holds a UI release.
       - name: Fetch new and changed listings
+        if: github.event_name != 'push'
         run: uv run --with httpx==0.28.1 --with playwright==1.55.0 python collector/collect.py --minutes 12 --render 700
       - name: Build
         run: uv run python collector/build_site.py
       - name: Check before publishing
         run: |
+          uv run --with httpx==0.28.1 python collector/test_pipeline.py
           uv run python collector/check.py
-          uv run --with playwright==1.55.0 python collector/smoke.py
+          uv run python collector/stage.py
+          uv run --with playwright==1.55.0 python collector/smoke.py .publish
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: .publish
       - id: deploy
         uses: actions/deploy-pages@v4
         continue-on-error: true

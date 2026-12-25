@@ -9,21 +9,38 @@ import shutil
 import statistics
 from datetime import datetime, timedelta, timezone
 
+from version import PARSER
 from places import CITIES, ENGLISH, ROOT, find_district, km
 
 OUT = ROOT / "site" / "data"
 state = json.loads(gzip.decompress((ROOT / "data" / "state.json.gz").read_bytes()))
 sources = json.loads((ROOT / "sources.json").read_text("utf8"))
 market = json.loads((ROOT / "data" / "market.json").read_text("utf8"))
-order = {s["id"]: i for i, s in enumerate(sources)}
+order = {s["id"]: i for i, s in enumerate(sources) if s["tier"] in {"index", "facts"}}
 YEAR = {"year": 1, "month": 12, "day": 365, None: 1}
 dropped = collections.Counter()
-today = datetime.now(timezone.utc).date().isoformat()
+today = datetime.now(timezone(timedelta(hours=3))).date().isoformat()
+stale_before = (datetime.now(timezone.utc) - timedelta(days=10)).timestamp()
 
 items = []
 for url, page in state["pages"].items():
     r = page["rec"]
     if r and page["src"] in order:
+        if r.get("expires") and r["expires"] < today:
+            dropped["expired"] += 1
+            continue
+        if page["at"] < stale_before:
+            dropped["verification overdue"] += 1
+            continue
+        src = sources[order[page["src"]]]
+        if page.get("v", 0) < PARSER + src.get("rev", 0):
+            if src.get("currentOnly"):
+                dropped["awaiting status verification"] += 1
+                continue
+            if src.get("priceRequiresCurrent"):
+                r["price"] = None
+        if src["tier"] == "facts":
+            r["photos"] = []
         d = r["district"]
         if d and not d[2]:      # name known, position not: try the current lookup again
             name = re.sub(r"^ح[يى] ", "", d[0]).replace("الملقاه", "الملقا")
@@ -36,9 +53,9 @@ for url, page in state["pages"].items():
             r["period"] = r["period"] or ("year" if r["purpose"] == "rent" else None)
         if r["kind"] == "project":      # room counts on a project page belong to different homes
             r["baths"], r["beds"] = None, r["beds"] if (r["beds"] or 9) <= 6 else None
-        items.append({**r, "src": order[page["src"]], "url": r["url"], "first": page["first"],
+        items.append({**r, "src": order[page["src"]], "url": r["url"], "first": page["first"], "checked": page["at"],
                       "date": next((x for x in (r["posted"], page["mod"][:10]) if x and re.match(r"20\d\d-\d\d-\d\d$", x) and x <= today), None)})
-raw = len(items)
+raw = len(items) + sum(dropped.values())
 
 # 1. An office address repeated across a site is not the property's location.
 spots = collections.defaultdict(list)
@@ -75,7 +92,8 @@ for r in items:
     r["has"] = [k for k in r.get("has") or [] if pages_of[r["src"]] < 20 or said[r["src"], k] < 0.9 * pages_of[r["src"]]]
 for r in items:
     # Coordinates far from the named city are wrong.
-    if r["lat"] and km(r["lat"], r["lng"], *CITIES[r["city"]][2:4]) > 70:
+    if r["lat"] and (km(r["lat"], r["lng"], *CITIES[r["city"]][2:4]) > 70 or
+                     (r["lat"], r["lng"]) == CITIES[r["city"]][2:4]):
         r["lat"] = r["lng"] = None
 
 # 2. Impossible or misread prices.
@@ -136,7 +154,14 @@ def same_price(a, b):
 buckets = collections.defaultdict(list)
 for i, r in enumerate(items):
     if r["licence"]:
-        buckets["L", r["licence"], r["purpose"]].append(i)
+        buckets["L", r["licence"], r["purpose"], r.get("plot")].append(i)
+    if r["kind"] == "unit" and r["price"] and r["area"]:
+        # Strong location or shared gallery evidence, including units with no named district.
+        key = (r["purpose"], r["type"], r["city"], r["area"], yearly(r))
+        if r["lat"]:
+            buckets[("G", round(r["lat"], 4), round(r["lng"], 4), *key)].append(i)
+        for photo in r["photos"][:3]:
+            buckets[("P", photo.split("?")[0], *key)].append(i)
     if r["kind"] == "unit" and r["district"] and r["price"] and r["area"]:
         buckets["F", r["purpose"], r["type"], r["city"], r["district"][0], round(math.log(yearly(r)) / 0.05)].append(i)
 matches = collections.Counter()
@@ -145,16 +170,23 @@ for k, idx in buckets.items():
         for y in range(x + 1, min(len(idx), x + 60)):
             a, b = items[idx[x]], items[idx[y]]
             same_site = a["src"] == b["src"]
+            if a["kind"] != b["kind"] or a.get("plot") != b.get("plot"):
+                continue
             if k[0] == "L":
                 # One licence can cover a whole project, so units must also agree on size.
                 ok = near(a["area"], b["area"], 0.02) and (same_price(a, b) or (not same_site and bool(a["area"])))
+            elif a["lat"] and b["lat"] and km(a["lat"], a["lng"], b["lat"], b["lng"]) > 0.15:
+                continue
+            elif k[0] in ("G", "P"):
+                ok = (a["beds"] == b["beds"] and not (a["licence"] and b["licence"] and a["licence"] != b["licence"])
+                      and (k[0] == "P" or not same_site))
             else:
                 ok = (not same_site and same_price(a, b) and near(a["area"], b["area"], 0.02)
                       and (a["beds"] == b["beds"] or not a["beds"] or not b["beds"])
                       and not (a["licence"] and b["licence"] and a["licence"] != b["licence"]))
             if ok and root(idx[x]) != root(idx[y]):
                 parent[root(idx[y])] = root(idx[x])
-                matches["licence" if k[0] == "L" else "fingerprint"] += 1
+                matches[{"G": "coordinates", "L": "licence", "P": "photo URL", "F": "fingerprint"}[k[0]]] += 1
 
 merged = collections.defaultdict(list)
 for i in range(len(items)):
@@ -167,16 +199,18 @@ for k in list(merged):
     r = merged[k][0]
     if r["kind"] == "project":
         sig = (r["src"], r["name"], r["city"], r["price"])
-    elif not (r["price"] and r["area"]):
+    elif not r["area"] or not (r["price"] or (r["src"] == order.get("saaei") and not r.get("plot"))):
         continue
     else:
-        sig = (r["src"], r["purpose"], r["type"], r["city"], (r["district"] or [""])[0], r["price"], r["area"], r["beds"])
-    # The same picture, place and rooms: units of one building, shown once "from" the lowest price.
-    look = r["kind"] == "unit" and r["photo"] and r["price"] and ("photo", r["src"], r["purpose"], r["type"], r["period"], (r["district"] or [""])[0], r["beds"], r["photo"])
-    if sig not in twins and look in twins:
+        sig = (r["src"], r["purpose"], r["type"], r["city"], (r["district"] or [""])[0], r["price"], r["area"], r["beds"],
+               r["period"], r.get("plot"), round(r["lat"], 3) if r["lat"] else None, round(r["lng"], 3) if r["lng"] else None)
+    # Matching galleries corroborate repeated ads. Numbered plots remain separate.
+    look = r["kind"] == "unit" and r["photo"] and r["price"] and ("photo", r["src"], r["purpose"], r["type"], r["period"], r["city"],
+        (r["district"] or [""])[0], r["beds"], r["photo"], r["area"], r.get("plot"))
+    if sig not in twins and look and look in twins:
         sig = look
     if look:
-        twins.setdefault(look, twins.get(sig, k))
+        twins[look] = twins.get(sig, k)
     if sig in twins and twins[sig] != k:
         merged[twins[sig]].extend(merged.pop(k))
     else:
@@ -204,7 +238,7 @@ def place_id(r):
 
 
 cols = ["id", "kind", "purpose", "type", "price", "period", "area", "beds", "baths", "city", "place", "lat", "lng",
-        "approx", "src", "url", "photo", "licence", "first", "date", "odd", "name", "units", "also"]
+        "approx", "src", "url", "photo", "licence", "first", "date", "odd", "name", "units", "also", "plot", "checked", "posted"]
 rows, ids, more = [], set(), {}
 for group in merged.values():
     group.sort(key=lambda r: (not r["photos"], -fullness(r), r["price"] or 0))
@@ -225,15 +259,16 @@ for group in merged.values():
     h = hashlib.sha1(best["url"].encode())
     lid = h.hexdigest()[:9]
     if lid in ids:
-        continue
+        # Keep old links stable while resolving any truncated-id collision.
+        lid = h.hexdigest()[:16]
+        if lid in ids:
+            raise ValueError("Repeated canonical URL " + best["url"])
     ids.add(lid)
     approx = 0
     if not best["lat"]:
         d = best["district"]
-        spread = 0.004 if d and d[2] else 0.03
-        base = (d[2], d[3]) if d and d[2] else CITIES[best["city"]][2:4]
-        a, b = h.digest()[0] / 255 - 0.5, h.digest()[1] / 255 - 0.5
-        best["lat"], best["lng"] = round(base[0] + a * spread, 5), round(base[1] + b * spread, 5)
+        # Plot a labelled shared center, never invent a street address or a random offset.
+        best["lat"], best["lng"] = (d[2], d[3]) if d and d[2] else CITIES[best["city"]][2:4]
         approx = 1 if d and d[2] else 2
     extra = {"p": best["photos"][1:], "h": best["has"], **{k[0]: best[k] for k in ("age", "street", "facing") if best.get(k) is not None}}
     if any(v or v == 0 for v in extra.values()):
@@ -241,7 +276,7 @@ for group in merged.values():
     rows.append([lid, best["kind"], best["purpose"], best["type"], best["price"], best["period"], best["area"],
                  best["beds"], best["baths"], best["city"], place_id(best), best["lat"], best["lng"], approx,
                  best["src"], best["url"], best["photo"], best["licence"], min(r["first"] for r in group), best["date"], best["odd"],
-                 best["name"], sum(o["src"] == best["src"] for o in group), also or 0])
+                 best["name"], sum(o["src"] == best["src"] for o in group), also or 0, best.get("plot"), best["checked"], int(bool(best["posted"] and best["posted"] == best["date"]))])
 
 # The order people see first: real pictures, a price, full details, recent. Oddly priced ads go last.
 c = {k: i for i, k in enumerate(cols)}
@@ -252,7 +287,7 @@ def best(r):
     pics = (2 if sources[g("src")].get("plans") or sources[g("src")].get("posters") else 3.5) + min(1.5, len(x.get("p", [])) / 4) if g("photo") else 0
     days = (datetime.now(timezone.utc).date() - datetime.strptime(g("date"), "%Y-%m-%d").date()).days if g("date") else 200
     fresh = 1.5 if days <= 14 else 1 if days <= 60 else 0.5 if days <= 180 else 0 if days <= 365 else -1
-    return (pics + (3 if g("price") else 0) + (g("beds") is not None or g("type") in ("land", "warehouse", "shop", "office", "farm")) + bool(g("area"))
+    return (pics + (1.5 if not g("approx") else 0) + (3 if g("price") else 0) + (g("beds") is not None or g("type") in ("land", "warehouse", "shop", "office", "farm")) + bool(g("area"))
             + 0.5 * (g("baths") is not None) + min(0.8, 0.2 * len(x.get("h", []))) + fresh - 6 * g("odd") - 1.5 * (g("kind") == "project" and not g("price")))
 
 
@@ -262,7 +297,16 @@ for r in rows:
     for s, _ in r[c["also"]] or []:
         live[s] += 1
 
-used_cities = sorted({r[c["city"]] for r in rows}, key=lambda k: -sum(r[c["city"]] == k for r in rows))
+city_counts = collections.Counter(r[c["city"]] for r in rows)
+used_cities = [city for city, _ in city_counts.most_common()]
+units = [r for r in rows if r[c["kind"]] == "unit"]
+coverage = {"units": len(units), "projects": len(rows) - len(units),
+            "unitsWithPrice": sum(bool(r[c["price"]]) for r in units),
+            "unitsWithPhoto": sum(bool(r[c["photo"]]) for r in units),
+            "unitsWithPhotoAndPrice": sum(bool(r[c["price"]] and r[c["photo"]]) for r in units),
+            "unitsWithSourcePin": sum(not r[c["approx"]] for r in units),
+            "unitsWithPhotoPriceAndSourcePin": sum(bool(r[c["price"]] and r[c["photo"]] and not r[c["approx"]]) for r in units),
+            "unitCities": len({r[c["city"]] for r in units})}
 
 
 def dump(name, obj):
@@ -280,7 +324,7 @@ dump("sources.json", [{"name": s["name"], "ar": s.get("ar"), "cat": s["category"
                        "why": s.get("why"), "live": live.get(i, 0), "status": report.get(s["id"], {}).get("status"),
                        "found": report.get(s["id"], {}).get("found")} for i, s in enumerate(sources)])
 dump("status.json", {"at": state["at"], "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                     "listings": len(rows), "raw": raw, "merged": raw - sum(dropped.values()) - len(rows),
+                     "listings": len(rows), **coverage, "raw": raw, "merged": raw - sum(dropped.values()) - len(rows),
                      "matches": matches, "dropped": dropped, "sources": sum(v > 0 for v in live.values())})
 shutil.copy(ROOT / "data" / "state.json.gz", OUT / "state.json.gz")
 print(json.dumps(json.loads((OUT / "status.json").read_text()), indent=1))

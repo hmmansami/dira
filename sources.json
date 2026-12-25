@@ -56,7 +56,8 @@
    "https://sakan.co/sitemap.xml"
   ],
   "mapfilter": "en-sa/sitemap-properties",
-  "include": "^/en-sa/(buy|rent)-properties/\\d+"
+  "include": "^/en-sa/(buy|rent)-properties/\\d+",
+  "rev": 1
  },
  {
   "id": "sakani",
@@ -120,7 +121,9 @@
   "ar": "ساعي",
   "include": "^/realty-management/view-realty-advertisement/\\d+",
   "plans": true,
-  "big": true
+  "big": true,
+  "rev": 1,
+  "priceRequiresCurrent": true
  },
  {
   "id": "amtar-real-estate",
@@ -1417,7 +1420,9 @@
   "tier": "index",
   "include": "^/product/[^/]+/?$",
   "extra": true,
-  "posters": true
+  "posters": true,
+  "rev": 1,
+  "priceRequiresCurrent": true
  },
  {
   "id": "amlak-al-ahsa",
@@ -1429,7 +1434,8 @@
   "include": "^/(?:land|home|apartment|villa|farm|building|commercial)/[^/]+/?$",
   "extra": true,
   "city": "ahsa",
-  "rev": 1
+  "rev": 2,
+  "currentOnly": true
  },
  {
   "id": "al-olayan-holding",
@@ -1449,7 +1455,9 @@
   "site": "daraa.sa",
   "tier": "index",
   "include": "^/apartments/\\d+/\\d+/?$",
-  "extra": true
+  "extra": true,
+  "rev": 1,
+  "currentOnly": true
  },
  {
   "id": "diyar-roaa",
@@ -1714,5 +1722,32 @@
   "tier": "handoff",
   "why": "terms",
   "extra": true
+ },
+ {
+  "id": "alkhdair",
+  "name": "Al Khudair Real Estate",
+  "ar": "مكتب الخضير العقاري",
+  "category": "company",
+  "site": "alkhdair.sa",
+  "tier": "index",
+  "extra": true,
+  "include": "^/direct-sale/[^/]+/?$",
+  "gap": 1,
+  "every": 12
+ },
+ {
+  "id": "towntop",
+  "name": "Town Top",
+  "ar": "تاون توب",
+  "category": "portal",
+  "site": "towntop.sa",
+  "tier": "facts",
+  "why": "copy",
+  "include": "^/property/[^/]+/?$",
+  "maps": [
+   "https://towntop.sa/wp-sitemap-posts-property-1.xml"
+  ],
+  "gap": 1.2,
+  "every": 12
  }
 ]

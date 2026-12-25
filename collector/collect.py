@@ -17,19 +17,20 @@ import zlib
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse, urlsplit
 
 import httpx
 
 from extract import extract
+from version import PARSER
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "data" / "state.json.gz"
 UA = "PropertyIndexBot/1.0 (respects robots.txt)"
 PER_SITE = 4          # simultaneous requests to one site
 GAP = 0.25            # seconds between request starts to one site
-RECHECK_DAYS = 7      # re-read a page about this often even if the sitemap gives no change date
-PARSER = 5            # raise this when extract.py changes, and every page is read again
+RECHECK_DAYS = 7      # backup when lastmod is supplied
+ROLLING_LIMIT = 120   # per site per pass, in addition to new/changed pages
 OVERRIDE = None       # --again
 AGAIN = 400           # but at most this many unchanged pages per site and run, so nobody is asked for everything at once
 GRACE_DAYS = 3        # keep listings this long when a site is unreachable
@@ -78,18 +79,27 @@ class Browser:
                         break                                 # the button is gone: that was the whole list
                 return await page.content()
             except Exception:
-                return ""           # tried and found nothing: do not try again until the next recheck
+                return ""           # preserve the previous record on a rendering failure
             finally:
                 await page.close()
 
     async def close(self):
-        if self.ctx:
-            await self.app.close()
-            await self.pw.stop()
+        try:
+            if self.ctx:
+                await self.ctx.close()
+        finally:
+            try:
+                if hasattr(self, "app"):
+                    await self.app.close()
+            finally:
+                if self.pw:
+                    await self.pw.stop()
 
 
 def due(url, page, now):
-    """Rechecks are spread over several days so no site ever sees a burst."""
+    """Spread work across hosts and time. A sitemap without dates needs faster polling."""
+    if not page["mod"]:
+        return now - page["at"] > (12 + zlib.crc32(url.encode()) % 12) * 3600
     return now - page["at"] > (RECHECK_DAYS - 3 + zlib.crc32(url.encode()) % 600 / 100) * 86400
 
 
@@ -98,24 +108,41 @@ def is_shell(page):
     return len(re.sub(r"<[^>]+>|\s+", " ", body).strip()) < 300
 
 
+def origin_matches(src, url):
+    p = urlsplit(url)
+    return (p.scheme in ("https", "http") and p.netloc.lower().removeprefix("www.") ==
+            src["site"].lower().removeprefix("www."))
+
+
+def robots_group(txt):
+    """Select the named crawler group in preference to the wildcard group."""
+    groups = []
+    names, directives = [], []
+    for raw in txt.splitlines():
+        key, sep, val = raw.split("#", 1)[0].partition(":")
+        if not sep:
+            continue
+        key, val = key.strip().lower(), val.strip()
+        if key == "user-agent":
+            if directives:
+                groups.append((names, directives))
+                names, directives = [], []
+            names.append(val.lower())
+        elif key in {"allow", "disallow", "crawl-delay", "content-signal"}:
+            directives.append((key, val))
+    groups.append((names, directives))
+    token = UA.split("/")[0].lower()
+    agent = token if any(token in group for group, _ in groups) else "*"
+    return [rule for names, rules in groups if agent in names for rule in rules]
+
+
 def robots_rules(txt):
-    """Rules for the '*' group, plus whether search indexing is refused."""
-    rules, on, last_was_agent = [], False, False
-    for line in txt.splitlines():
-        line = line.split("#")[0].strip()
-        if ":" not in line:
-            continue
-        k, v = (x.strip() for x in line.split(":", 1))
-        k = k.lower()
-        if k == "user-agent":
-            on = v == "*" or (last_was_agent and on)
-            last_was_agent = True
-            continue
-        last_was_agent = False
-        if on and k in ("allow", "disallow") and v:
+    rules = []
+    for k, v in robots_group(txt):
+        if k in ("allow", "disallow") and v:
             pat = re.escape(unquote(v)).replace(r"\*", ".*").replace(r"\$", "$")
             rules.append((len(v), k == "allow", re.compile(pat)))
-        if on and k == "content-signal" and re.search(r"search\s*=\s*no", v, re.I):
+        if k == "content-signal" and re.search(r"search\s*=\s*no", v, re.I):
             rules.append((9999, False, re.compile("")))
     return sorted(rules, key=lambda r: (-r[0], not r[1]))
 
@@ -131,23 +158,41 @@ class Site:
         self.c, self.src, self.deadline = client, src, deadline
         self.sem, self.lock, self.last = asyncio.Semaphore(PER_SITE), asyncio.Lock(), 0.0
         self.refusals, self.errors, self.rules, self.late = 0, 0, [], False
+        self.gap = src.get("gap", GAP)
 
     async def get(self, url, check=True, gone=False):
-        if check and not allowed(self.rules, url):
+        if not origin_matches(self.src, url) or (check and not allowed(self.rules, url)):
             return None
         async with self.sem:
-            if self.refusals >= 3:
-                raise Refused
+            if self.refusals:
+                return None
             if time.monotonic() > self.deadline:
                 self.late = True
                 return None
             async with self.lock:
-                wait = self.last + self.src.get("gap", GAP) - time.monotonic()
+                wait = self.last + self.gap - time.monotonic()
+                if time.monotonic() + max(0, wait) >= self.deadline:
+                    self.late = True
+                    return None
                 if wait > 0:
                     await asyncio.sleep(wait)
+                if self.refusals:
+                    return None
                 self.last = time.monotonic()
             try:
-                r = await self.c.get(url)
+                for _ in range(5):
+                    r = await self.c.get(url, follow_redirects=False)
+                    if not r.is_redirect:
+                        break
+                    target = urljoin(url, r.headers.get("location", ""))
+                    if (not origin_matches(self.src, target) or not allowed(self.rules, target)
+                            or target == url or (url.startswith("https:") and not target.startswith("https:"))):
+                        self.errors += 1
+                        return None
+                    url = target
+                    await asyncio.sleep(self.gap)
+                    if self.refusals or time.monotonic() > self.deadline:
+                        return None
             except httpx.HTTPError:
                 self.errors += 1
                 return None
@@ -155,7 +200,6 @@ class Site:
                 self.refusals += 1      # refused: stop, never work around it
                 self.code = r.status_code
                 return None
-            self.refusals = 0
             self.errors += r.status_code >= 500
             if gone and r.status_code in (404, 410):
                 return r
@@ -172,9 +216,14 @@ def sitemap_text(r):
 async def discover(site, browser):
     """All listing URLs the site publishes, with their change dates."""
     src, base = site.src, f"https://{site.src['site']}"
-    r = await site.get(base + "/robots.txt", check=False)
-    txt = r.text if r and "<html" not in r.text[:300].lower() else ""
+    r = await site.get(base + "/robots.txt", check=False, gone=True)
+    if r is None:
+        raise Refused
+    txt = r.text if r.status_code == 200 and "<html" not in r.text[:300].lower() else ""
     site.rules = robots_rules(txt)
+    for key, val in robots_group(txt):
+        if key == "crawl-delay" and re.fullmatch(r"\d+(?:\.\d+)?", val):
+            site.gap = max(site.gap, float(val))
     include = re.compile(src.get("include", GENERIC))
     maps = src.get("maps") or re.findall(r"(?im)^sitemap:\s*(\S+)", txt) or [
         base + p for p in ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")]
@@ -183,7 +232,7 @@ async def discover(site, browser):
     def keep(u, mod=""):
         p = urlparse(u)
         path = unquote(p.path + ("?" + p.query if p.query else ""))
-        if include.search(path):
+        if origin_matches(src, u) and allowed(site.rules, u) and include.search(path):
             found[u.split("?")[0] if src.get("strip") else u] = mod
             return True
 
@@ -239,33 +288,42 @@ async def collect(client, src, old, deadline, pool, browser):
     try:
         found = await discover(site, browser)
         info["found"] = len(found)
-        if not found or (site.errors and len(found) < len(mine) / 2):
+        if not found or site.refusals or ((site.errors or site.late) and len(found) < len(mine)):
             raise Refused               # the site's list did not load properly: keep what we had for now
         state = {}
-        todo, again, version = [], [], PARSER + src.get("rev", 0)      # raise a site's `rev` to read only that site again
+        todo, again, rolling, version = [], [], [], PARSER + src.get("rev", 0)      # raise a site's `rev` to read only that site again
         for u, mod in found.items():
             s = mine.get(u)
-            fresh = s and s["mod"] == mod and not due(u, s, now)
             if s:
                 state[u] = s
-            if not fresh:
+            if not s or s["mod"] != mod:
                 todo.append(u)
             elif s.get("v") != version:
                 again.append(u)
+            elif due(u, s, now):
+                rolling.append(u)
+        rolling.sort(key=lambda u: mine[u]["at"])
+        todo += rolling[:ROLLING_LIMIT]
         todo += again[:OVERRIDE or src.get("again", AGAIN)]
         todo.sort(key=lambda u: (u in mine, found[u] and -int(re.sub(r"\D", "", found[u])[:8] or 0) or 0))
 
         async def one(u):
             r = await site.get(u, gone=True)
             if not r:
+                site.errors += 1
                 return
             page, rec = r.text if r.status_code == 200 else "", None
+            if re.search(r"(?i)\b(?:noindex|none)\b", r.headers.get("X-Robots-Tag", "")):
+                page = ""
             if page and (is_shell(page) or src.get("draw")):
                 drawn = await browser.html(u, 900 if src.get("draw") else 250)
-                if drawn is None:
+                if not drawn:
+                    site.errors += 1
                     return
-                page = drawn or (page if src.get("draw") else "")
+                page = drawn
             info["fetched"] += 1
+            if page and re.search(r"""(?is)<meta\b(?=[^>]*name=["'](?:robots|PropertyIndexBot)["'])(?=[^>]*content=["'][^"']*\b(?:noindex|none)\b)""", page):
+                page = ""
             if page and (urlparse(str(r.url)).path not in ("", "/") or urlparse(u).query):
                 rec = await loop.run_in_executor(pool, extract, page, u, src)
                 if rec and src.get("type") and not rec.get("type"):
@@ -273,13 +331,26 @@ async def collect(client, src, old, deadline, pool, browser):
             first = mine.get(u, {}).get("first", now)
             state[u] = {"src": src["id"], "mod": found[u], "at": now, "first": first, "v": version, "rec": rec}
 
-        await asyncio.gather(*(one(u) for u in todo))
+        # Bound the coroutine backlog even for six-figure sitemaps.
+        pending = iter(todo)
+
+        async def worker():
+            for u in pending:
+                if site.refusals or site.late:
+                    return
+                await one(u)
+
+        results = await asyncio.gather(*(worker() for _ in range(PER_SITE)), return_exceptions=True)
+        for result in results:
+            if isinstance(result, Exception):
+                raise result
+        info["remaining"] = len(todo) - info["fetched"] + max(0, len(rolling) - ROLLING_LIMIT) + max(0, len(again) - (OVERRIDE or src.get("again", AGAIN)))
     except Refused:
         info["status"] = "refused" if site.refusals else "empty"
         state = {u: s for u, s in mine.items() if now - s["at"] < (GRACE_DAYS + RECHECK_DAYS) * 86400}
-    if site.late:
+    if site.late or ((site.errors or info.get("remaining")) and info["status"] == "ok"):
         info["status"] = "partial"
-    if site.refusals >= 3:
+    if site.refusals:
         info["status"] = f"refused {site.code}"
     info["live"] = sum(bool(s["rec"]) for s in state.values())
     info["seconds"] = round(time.monotonic() - t0)
@@ -308,18 +379,26 @@ async def main():
     async with httpx.AsyncClient(headers={"User-Agent": UA, "Accept-Language": "ar,en;q=0.8"}, timeout=25,
                                  follow_redirects=True, limits=limits) as client:
         browser = Browser(a.render, deadline)
-        with ProcessPoolExecutor(4) as pool:
-            results = await asyncio.gather(*(collect(client, s, old["pages"], deadline, pool, browser) for s in run), return_exceptions=True)
-        await browser.close()
+        by_source = {}
+        for u, page in old["pages"].items():
+            by_source.setdefault(page["src"], {})[u] = page
+        try:
+            with ProcessPoolExecutor(4) as pool:
+                results = await asyncio.gather(*(collect(client, s, by_source.get(s["id"], {}), deadline, pool, browser) for s in run), return_exceptions=True)
+        finally:
+            await browser.close()
     live_ids = {s["id"] for s in srcs}
     ran = set()
     pages, report = {}, dict(old["sources"])
     for s, res in zip(run, results):
         if isinstance(res, Exception):
+            report[s["id"]] = {**report.get(s["id"], {}), "id": s["id"], "status": "error"}
             print(f"{s['id']}: ERROR {type(res).__name__}: {res}")
             continue
         ran.add(s["id"])
         pages.update(res[0])
+        if "at" not in res[1] and s["id"] in report:
+            res[1]["at"] = report[s["id"]].get("at", 0)
         report[s["id"]] = res[1]
     pages.update({u: p for u, p in old["pages"].items() if p["src"] not in ran and p["src"] in live_ids})
     out = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pages": pages, "sources": report}

@@ -37,7 +37,7 @@ CITIES = {
     "sakaka": ("سكاكا", "Sakaka", 29.9697, 40.2064, ["skaka"]),
     "arar": ("عرعر", "Arar", 30.9753, 41.0381, []),
     "baha": ("الباحة", "Al Baha", 20.0129, 41.4677, ["الباحه", "al bahah"]),
-    "hafar-al-batin": ("حفر الباطن", "Hafar Al Batin", 28.4328, 45.9708, []),
+    "hafar-al-batin": ("حفر الباطن", "Hafar Al Batin", 28.4328, 45.9708, ["hafr al batin"]),
     "rass": ("الرس", "Ar Rass", 25.8694, 43.4973, []),
     "majmaah": ("المجمعة", "Al Majmaah", 25.9040, 45.3440, ["المجمعه"]),
     "zulfi": ("الزلفي", "Az Zulfi", 26.2994, 44.8154, []),
@@ -137,6 +137,14 @@ for _c, _d in _index.items():
     for _alt, _std in (("yasmin", "ياسمين"), ("malka", "ملقا"), ("nakhil", "نخيل"), ("rabi", "ربيع"), ("hamra", "حمراء")):
         if _std in _d:
             _d.setdefault(_alt, _d[_std])
+
+
+def district_by_name(city, name):
+    """Match one structured district field, preserving numbered districts."""
+    if city == "riyadh":
+        name = {"west naseem": "النسيم الغربي", "east naseem": "النسيم الشرقي"}.get(norm(name), name)
+    i = _index.get(city, {}).get(key(name))
+    return DISTRICTS[city][i] if i is not None else None
 
 
 def find_district(city, *texts):
