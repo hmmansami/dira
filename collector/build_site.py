@@ -249,7 +249,7 @@ c = {k: i for i, k in enumerate(cols)}
 
 def best(r):
     g, x = (lambda k: r[c[k]]), more.get(r[0], {})
-    pics = (2 if sources[g("src")].get("plans") else 3.5) + min(1.5, len(x.get("p", [])) / 4) if g("photo") else 0
+    pics = (2 if sources[g("src")].get("plans") or sources[g("src")].get("posters") else 3.5) + min(1.5, len(x.get("p", [])) / 4) if g("photo") else 0
     days = (datetime.now(timezone.utc).date() - datetime.strptime(g("date"), "%Y-%m-%d").date()).days if g("date") else 200
     fresh = 1.5 if days <= 14 else 1 if days <= 60 else 0.5 if days <= 180 else 0 if days <= 365 else -1
     return (pics + (3 if g("price") else 0) + (g("beds") is not None or g("type") in ("land", "warehouse", "shop", "office", "farm")) + bool(g("area"))

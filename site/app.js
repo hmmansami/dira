@@ -1,4 +1,4 @@
-// Dira: everything runs in the browser. No server and no tracking.
+// Dira: everything runs in the browser. No server and no tracking. Only portals.html talks to Google.
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
@@ -12,6 +12,7 @@ document.head.append(Object.assign(document.createElement("link"), { rel: "style
 /* ---------- words ---------- */
 let lang = store.get("lang", (navigator.language || "").startsWith("ar") ? "ar" : "en");
 const L = (en, ar) => (lang === "ar" ? ar : en);
+const PORTALS = document.body.dataset.view === "portals";      // the page that shows the big sites through Google
 const small = () => matchMedia("(max-width: 900px)").matches;
 const TYPE = {      // singular, plural, Arabic singular, Arabic plural
   apartment: ["apartment", "Apartments", "شقة", "شقق"], villa: ["villa", "Villas", "فيلا", "فلل"], floor: ["floor", "Floors", "دور", "أدوار"], land: ["land", "Land", "أرض", "أراضي"],
@@ -328,8 +329,40 @@ function drawEnd() {
   const o = others();
   $("#end").innerHTML = `${o.length && !savedOnly ? `<div><h2>${L("Take this search further", "أكمل البحث نفسه")}</h2><p>${L("These sites don't let anyone else list their homes. Open the same search there:", "هذه المواقع لا تسمح لغيرها بعرض عقاراتها. افتح البحث نفسه هناك:")}</p></div><div class="links">${o.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join("")}</div>` : ""}<div class="links"><button type="button" class="text" id="sourcesBtn">${L("Where the homes come from", "من أين تأتي العقارات")}</button></div>`;
 }
+/* Two places to look: Dira's own homes, and the big sites through Google. The search goes with you. */
+function drawViews() {
+  const p = location.search, tab = (on, href, name, note) => `<a href="${href}${esc(p)}"${on ? ' aria-current="page"' : ""}><b>${name}</b><small>${note}</small></a>`;
+  $("#views").hidden = savedOnly;
+  $("#views").innerHTML = tab(!PORTALS, "./", L("On Dira", "في ديرة"), L(`${nf(PORTALS ? match().length : hits.length)} checked homes`, `${nf(PORTALS ? match().length : hits.length)} عقار مدقق`)) + tab(PORTALS, "portals.html", L("Aqar, Bayut, Wasalt and more", "عقار وبيوت ووصلت وغيرها"), L("Live from Google", "مباشرة من Google"));
+}
+// Worded the way Saudi ads are titled ("فيلا للبيع في حي الوفاء مدينة جدة 5 غرف"), whatever language the page is in: English
+// finds a handful, and quotes or operators make Google suspect a robot.
+function portalQuery() {
+  const c = q.city && D.cities[q.city], pl = q.place >= 0 && D.places[q.place];
+  return [TYPE[q.type]?.[2] || (q.type === "project" ? "مشروع سكني" : "عقار"), { rent: "للإيجار", sale: "للبيع" }[q.purpose], "في", pl && `حي ${pl[1]}`, c ? `مدينة ${c[0]}` : "السعودية", q.beds && `${q.beds} غرف`, q.text].filter(Boolean).join(" ");
+}
+let asking;
+function runPortals() {
+  drawSearch(); drawKinds(); drawHead(); drawViews(); $("#end").hidden = true; redrawParts();
+  const lost = [(q.min || q.max) && L("price", "السعر"), (q.amin || q.amax) && L("size", "المساحة"), (q.baths || q.has.length || q.fresh || q.photos) && L("other filters", "بقية الخيارات")].filter(Boolean);
+  $("#credit").textContent = L(`Search results from Google, in its order. A home opens on the site that lists it.${lost.length ? ` Google can't filter by ${lost.join(" or ")}.` : ""}`, `نتائج بحث من Google وبترتيبها. يفتح كل عقار في موقعه.${lost.length ? ` ولا يستطيع Google التصفية حسب ${lost.join(" أو ")}.` : ""}`);
+  $("#title").textContent = L(`${typeName(q.type, 1)}${q.purpose ? ` ${q.purpose === "rent" ? "for rent" : "for sale"}` : ""} in ${placeWords() || "Saudi Arabia"}`, `${typeName(q.type, 1)}${q.purpose ? ` ${q.purpose === "rent" ? "للإيجار" : "للبيع"}` : ""} في ${placeWords() || "السعودية"}`); $("#sub").textContent = "";
+  document.title = `${$("#title").textContent} | ${L("Dira", "ديرة")}`;
+  clearTimeout(asking);
+  asking = setTimeout(() => window.askGoogle({ query: portalQuery(), lang, words: { price: L("SAR {n}", "{n} ريال"), year: L("a year", "سنوياً"), month: L("a month", "شهرياً"), day: L("a day", "يومياً"), m2: L("m²", "م²"), ask: L("Price on their page", "السعر في صفحتهم"), beds: (n) => L(`${n} bed`, roomsAr(n)), nothing: L("Google found no home for this search. Try a wider area.", "لم يجد Google عقاراً لهذا البحث. جرّب منطقة أوسع."), down: L("Google didn't load. Check your connection or ad blocker.", "لم يتم تحميل Google. تحقق من الاتصال أو مانع الإعلانات.") } }), 500);
+}
+window.diraNoPhoto = () => nopic({ [C.type]: q.type });
+window.diraSite = (h) => { h = h.replace(/^www\./, ""); const i = S.findIndex((x) => x.site && x.site.replace(/^www\./, "") === h); return i < 0 ? h : srcName(i); };
 function run({ map = true, fit = true } = {}) {
-  hits = order(match()); shown = 0;
+  hits = PORTALS ? [] : order(match()); shown = 0;
+  const p = new URLSearchParams();
+  for (const k of ["purpose", "type", "city", "beds", "baths", "min", "max", "amin", "amax", "fresh", "photos"]) if (q[k]) p.set(k, q[k]);
+  if (q.has.length) p.set("has", q.has.join("."));
+  if (q.place >= 0) p.set("district", D.places[q.place][1] || D.places[q.place][2]);
+  if (q.sort !== "best") p.set("sort", q.sort);
+  history.replaceState(history.state, "", `${location.pathname}${p.size ? `?${p}` : ""}${location.hash}`);
+  if (PORTALS) return runPortals();
+  drawViews();
   const list = $("#list"); list.innerHTML = "";
   drawSearch(); drawKinds(); drawHead(); drawInsight(); drawSorts(); drawEnd();
   if (hits.length) grow();
@@ -341,12 +374,6 @@ function run({ map = true, fit = true } = {}) {
   redrawParts();
   $("#areaBtn").hidden = !box; $("#areaBtn").textContent = `${L("Homes in this area only", "عقارات هذا النطاق فقط")} ×`;
   $("#savedBtn").textContent = `${L("Saved", "المحفوظات")}${saved.size ? ` (${saved.size})` : ""}`; $("#savedBtn").setAttribute("aria-pressed", savedOnly);
-  const p = new URLSearchParams();
-  for (const k of ["purpose", "type", "city", "beds", "baths", "min", "max", "amin", "amax", "fresh", "photos"]) if (q[k]) p.set(k, q[k]);
-  if (q.has.length) p.set("has", q.has.join("."));
-  if (q.place >= 0) p.set("district", D.places[q.place][1] || D.places[q.place][2]);
-  if (q.sort !== "best") p.set("sort", q.sort);
-  history.replaceState(history.state, "", `${location.pathname}${p.size ? `?${p}` : ""}${location.hash}`);
   if (map) drawMap(fit);
 }
 function set(patch, opt) { Object.assign(q, patch); run(opt); }
@@ -609,7 +636,7 @@ function setLang(l) {
   flipText(); run({ fit: false }); measure();
   if (ready) speak(map);
 }
-const flipText = () => { $("#flip").textContent = document.body.classList.contains("map-on") ? L("Show list", "القائمة") : L("Map", "الخريطة"); };
+const flipText = () => { if ($("#flip")) $("#flip").textContent = document.body.classList.contains("map-on") ? L("Show list", "القائمة") : L("Map", "الخريطة"); };
 function flip() {
   const open = document.body.classList.toggle("map-on");
   flipText();
@@ -650,6 +677,7 @@ document.addEventListener("click", (e) => {
   if (on("#areaBtn")) { box = null; return run(); }
   if (on("#filtersBtn")) return openFilters();
   if (on("#sourcesBtn")) return openSources();
+  if (on("#savedBtn") && PORTALS) return void (location.href = "./?saved");
   if (on("#savedBtn")) { savedOnly = !savedOnly; box = null; scrollTo(0, 0); return run(); }
   if (on("#langBtn")) return setLang(lang === "ar" ? "en" : "ar");
   if (on("#flip")) flip();
@@ -690,7 +718,7 @@ document.addEventListener("error", (e) => {
   if (box2 && r && !box2.children.length) { const next = album(r).find((u) => u !== r[C.photo] && !(r.dead ??= new Set([r[C.photo]])).has(u)); if (next) { r.dead.add(next); box2.innerHTML = img(r, next); } else { box2.innerHTML = nopic(r); box2.parentNode.querySelectorAll(".dots, .step").forEach((x) => x.remove()); } }
 }, true);
 let wide = small();
-addEventListener("resize", () => { measure(); if (wide !== small()) { wide = small(); closePop(); drawSearch(); if (!wide && !map) startMap().catch(() => {}); } });
+addEventListener("resize", () => { measure(); if (wide !== small()) { wide = small(); closePop(); drawSearch(); if (!wide && !map && !PORTALS) startMap().catch(() => {}); } });
 
 /* ---------- start ---------- */
 const load = (f) => fetch(`data/${f}.json`).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
@@ -708,11 +736,12 @@ try {
   const u = new URLSearchParams(location.search), num = (k, m = 1e9) => Math.min(m, Math.max(0, parseInt(u.get(k)) || 0));
   q = { ...EMPTY, purpose: ["rent", "sale"].includes(u.get("purpose")) ? u.get("purpose") : "", type: Object.hasOwn(TYPE, u.get("type") || "") || u.get("type") === "project" ? u.get("type") : "", city: Object.hasOwn(D.cities, u.get("city") || "") ? u.get("city") : "",
     beds: num("beds", 7), baths: num("baths", 7), min: num("min"), max: num("max"), amin: num("amin"), amax: num("amax"), fresh: num("fresh", 365), photos: num("photos", 1), has: (u.get("has") || "").split(".").filter((k) => Object.hasOwn(HAS, k)), sort: ["cheap", "dear", "ppm", "big", "newest"].includes(u.get("sort")) ? u.get("sort") : "best" };
+  savedOnly = u.has("saved") && !PORTALS;
   if (u.get("district")) q.place = D.places.findIndex((p) => p[0] === q.city && (p[1] === u.get("district") || p[2] === u.get("district")));
   moreReady = load("more").then((x) => { MORE = x; if (q.has.length) run({ map: true, fit: false }); else document.querySelectorAll("#list .card").forEach(dress); }).catch(() => {});
   setLang(["en", "ar"].includes(u.get("lang")) ? u.get("lang") : lang === "ar" ? "ar" : "en");
   if (location.hash.length > 1 && byId.has(location.hash.slice(1))) { const id = location.hash.slice(1); openHome(id, false); moreReady.then(() => $("#home").open && location.hash.slice(1) === id && openHome(id, false)); }
-  if (!small()) startMap().catch(() => { $("#map").innerHTML = ""; });
+  if (!small() && !PORTALS) startMap().catch(() => { $("#map").innerHTML = ""; });
 } catch (err) {
   console.error(err);
   $("#list").innerHTML = '<div class="empty"><h2>The homes did not load</h2><p>Check your connection and reload the page.</p></div>';

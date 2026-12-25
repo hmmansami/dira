@@ -333,6 +333,14 @@ def extract(page, url, src):
         area = next((v for v in map(num, options) if v and v >= 25), None)
     r["area"] = round(area, 1) if area and 12 <= area <= 5_000_000 else None
 
+    # Land is often priced by the metre: "400 ريال (للمتر)". The total is what compares.
+    metre = re.search(rf"{NUM}\s*(?:{CUR})?\s*[(/]?\s*(?:للمتر|لكل متر|per (?:sq\.? ?m|m²|m2|square met))", text, re.I) if r["purpose"] == "sale" and r["type"] == "land" else None
+    if metre and r["area"] and 20 <= num(metre.group(1)) <= 60000 and (not r["price"] or r["price"] == round(num(metre.group(1)))):
+        r["price"] = round(num(metre.group(1)) * r["area"])
+    elif not r["price"]:
+        label = re.search(r"(?m)^(?:السعر|سعر الوحدة|Price)\s*:?\s*\n?\s*(\d{1,3}(?:[,.]\d{3})+)\s*$", text)      # a labelled price without a currency
+        r["price"] = int(re.sub(r"\D", "", label.group(1))) if label else None
+
     # Sites marked `above` print "4 / Bedrooms / 3 / Bathrooms" down the page: join each number to the label under it.
     if src.get("above"):
         text = ROOM_LABEL.sub(r"\1 \2\n", text)

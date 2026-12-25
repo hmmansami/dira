@@ -9,6 +9,7 @@ One search over property listings in Saudi Arabia, with a link to every original
 - `collector/check.py`: blocks publishing when something looks wrong.
 - `collector/smoke.py`: opens the built page in a real browser and blocks publishing if it crashes or shows nothing.
 - `site/`: the whole website. No server and no database.
+- `site/portals.html` and `site/portals.js`: homes on Aqar, Bayut, Wasalt, Property Finder, Tuba and others through Google's official search element. Google's terms: show every result whole, in its order, with its ads, never mixed with Dira's own list, never stored. Which pages count as a home is set in the search engine's own list of page patterns (programmablesearchengine.google.com, the owner's account). Never test it with a script: Google answers with a robot check.
 - `.github/workflows/update.yml`: runs all of the above every hour and publishes.
 - `.github/workflows/next.yml`: waits about an hour after each update and starts the next one, because GitHub skips many scheduled runs. Disable it to stop the updates.
 

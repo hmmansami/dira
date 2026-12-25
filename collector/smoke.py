@@ -20,7 +20,8 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{server.server_port}/"
 bad = 0
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="chrome", headless=True)
+    # Without Google: a robot has no business searching there.
+    browser = pw.chromium.launch(channel="chrome", headless=True, args=["--host-resolver-rules=MAP cse.google.com 0.0.0.0"])
     for query in ("", "?lang=en", "?lang=en&purpose=rent&type=apartment&city=riyadh&beds=3&max=90000", "?purpose=sale&city=abha"):
         page, errors = browser.new_page(), []
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))
@@ -35,5 +36,15 @@ with sync_playwright() as pw:
         print("ok   " if not errors else "FAIL ", query or "(home)", *errors[:2])
         bad += bool(errors)
         page.close()
+    page, errors = browser.new_page(), []
+    page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+    page.goto(base + "portals.html?lang=en&purpose=rent", wait_until="commit")
+    try:
+        page.wait_for_selector("#views a[aria-current]", timeout=15000)
+        page.wait_for_function("document.querySelector('#google').textContent.length > 10", timeout=15000)      # says Google did not load
+    except Exception as e:
+        errors.append("the page for the big sites is broken: " + str(e)[:80])
+    print("ok   " if not errors else "FAIL ", "portals.html", *errors[:2])
+    bad += bool(errors)
     browser.close()
 sys.exit(1 if bad else 0)

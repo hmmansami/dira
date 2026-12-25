@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Homes on Aqar, Bayut, Wasalt and more | Dira</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Every home we can find for sale and rent in Saudi Arabia, in one place, with real photos and a clear view of what is a fair price.">
+<meta property="og:title" content="Dira | Homes for sale and rent in Saudi Arabia">
+<meta property="og:description" content="Homes from dozens of Saudi property sites in one search, without the duplicates.">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://syndicatedsearch.goog; style-src 'self' 'unsafe-inline' https://*.google.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://syndicatedsearch.goog; frame-src https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://syndicatedsearch.goog; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="data/listings.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="app.js">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-view="portals">
+<a class="skip" href="#list" id="skip">Skip to homes</a>
+
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="./" aria-label="Dira"><svg viewBox="0 0 34 22" aria-hidden="true"><path d="M1 21 9 7l8 14zM17 21l8-14 8 14zM9 13 17-1l8 14z"/></svg><span id="brand">Dira</span></a>
+    <div id="search" class="search" role="search"></div>
+    <nav class="mine">
+      <button type="button" id="savedBtn"></button>
+      <button type="button" id="langBtn"></button>
+    </nav>
+  </div>
+  <div class="kinds">
+    <div id="kinds" class="rail"></div>
+    <button type="button" id="filtersBtn" class="outline"></button>
+  </div>
+</header>
+
+<main class="split">
+  <section class="results">
+    <div class="head"><h1 id="title" aria-live="polite">&nbsp;</h1><p id="sub"></p></div>
+    <nav id="views" class="views"></nav>
+    <div id="chips" class="chips"></div>
+    <p id="credit" class="credit"></p>
+    <div id="google" class="google"></div>
+    <div id="insight" hidden></div><div id="sorts" hidden></div><div id="list" hidden></div>
+    <footer id="end" class="end" hidden></footer>
+  </section>
+</main>
+
+<div id="pop" class="pop" hidden></div>
+<dialog id="home" class="home"></dialog>
+<dialog id="panel" class="panel"></dialog>
+<div id="toast" class="toast" role="status"></div>
+<noscript>Dira needs JavaScript to search.</noscript>
+<script src="portals.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>
