@@ -295,3 +295,13 @@ dialog::backdrop { background: rgb(25 27 51 / .45); }
   #areaLegend { padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) { .strip { scroll-behavior: smooth; } .step, .outline, .picks button { transition: opacity .15s, border-color .15s; } .ghost { animation: wait 1.4s ease-in-out infinite alternate; } @keyframes wait { to { opacity: .5; } } }
+
+/* Reserve the final header and toolbar space while the initial HTML streams in. */
+.search:empty { min-height: 56px; border-color: transparent; box-shadow: none; }
+.rail:empty { min-height: 68px; }
+.head p:empty { min-height: 21px; }
+.sorts:empty { min-height: 44px; }
+@media (max-width: 600px) {
+  .search:empty { min-height: 52px; }
+  .head p:empty { min-height: 42px; }
+}

@@ -584,7 +584,22 @@ function light(id) {
 function lightCard(id) { document.querySelector(".card.on")?.classList.remove("on"); if (id) $(`.card[data-id="${id}"]`)?.classList.add("on"); }
 
 /* ---------- one home ---------- */
-let small2, wasAt = 0;
+let small2, nearObserver, wasAt = 0;
+function releaseDetailMap() {
+  nearObserver?.disconnect();
+  nearObserver = null;
+  if (!small2) return;
+  const previous = small2;
+  small2 = null;
+  // Let the style request finish before releasing its worker on rapid back navigation.
+  if (previous.isStyleLoaded()) previous.remove();
+  else {
+    let timer;
+    const release = () => { clearTimeout(timer); previous.off("style.load", release); previous.remove(); };
+    timer = setTimeout(release, 15000);
+    previous.on("style.load", release);
+  }
+}
 const when = (d) => new Date(d).toLocaleDateString(lang === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 function verdict(r, f = fair(r)) {
   if (!f) return "";
@@ -628,23 +643,31 @@ function openHome(id, push = true) {
   el.scrollTop = 0; el.focus();
   if (push) history.pushState({ home: 1 }, "", `#${id}`);
   document.title = `${nameOf(r)}${comma()}${whereText(r)} | ${L("Dira", "ديرة")}`;
-  nearMap(r);
+  releaseDetailMap();
+  const host = $("#near");
+  const observer = nearObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || !host.isConnected || observer !== nearObserver) return;
+    observer.disconnect();
+    nearMap(r, host);
+  }, { root: el, rootMargin: "100px" });
+  observer.observe(host);
 }
-async function nearMap(r) {
+async function nearMap(r, host) {
   try {
     await loadGl();
-    if (!$("#near") || location.hash.slice(1) !== r[C.id]) return;
-    small2?.remove();
+    if ($("#near") !== host || location.hash.slice(1) !== r[C.id]) return;
     small2 = new gl.Map({ container: "near", style: STYLE, center: [r[C.lng], r[C.lat]], zoom: r[C.approx] === 2 ? 9 : r[C.approx] ? 13 : 14.5, attributionControl: { compact: true }, cooperativeGestures: true, dragRotate: false });
     small2.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
     const m = small2;
-    await m.once("style.load"); speak(m);
+    await m.once("style.load");
+    if (m !== small2 || !host.isConnected) return;
+    speak(m);
     m.addSource("spot", { type: "geojson", data: { type: "Point", coordinates: [r[C.lng], r[C.lat]] } });
     m.addLayer({ id: "area", type: "circle", source: "spot", paint: { "circle-radius": r[C.approx] ? 74 : 26, "circle-color": "#1d2156", "circle-opacity": 0.13, "circle-stroke-color": "#1d2156", "circle-stroke-width": 1.5, "circle-stroke-opacity": 0.5 } });
     if (!r[C.approx]) m.addLayer({ id: "dot", type: "circle", source: "spot", paint: { "circle-radius": 8, "circle-color": "#1d2156", "circle-stroke-color": "#fff", "circle-stroke-width": 3 } });
-  } catch { $("#near")?.remove(); }
+  } catch { host.remove(); }
 }
-function shut() { $("#home").close(); small2?.remove(); small2 = null; $("#home").innerHTML = ""; drawHead(fullReady ? null : D); }
+function shut() { $("#home").close(); releaseDetailMap(); $("#home").innerHTML = ""; drawHead(fullReady ? null : D); }
 function closeHome() { if (history.state?.home) history.back(); else { history.replaceState(null, "", location.pathname + location.search); shut(); } }
 function openReel(i) {
   const r = byId.get(location.hash.slice(1));
