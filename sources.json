@@ -24,8 +24,7 @@
   "site": "www.propertyfinder.sa",
   "tier": "handoff",
   "why": "terms",
-  "ar": "بروبرتي فايندر",
-  "embed": true
+  "ar": "بروبرتي فايندر"
  },
  {
   "id": "haraj",
@@ -92,8 +91,7 @@
   "site": "sanadak.sa",
   "tier": "handoff",
   "why": "terms",
-  "ar": "سندك",
-  "embed": true
+  "ar": "سندك"
  },
  {
   "id": "reinvest",
@@ -120,7 +118,9 @@
   "site": "saaei.co",
   "tier": "index",
   "ar": "ساعي",
-  "include": "^/realty-management/view-realty-advertisement/\\d+"
+  "include": "^/realty-management/view-realty-advertisement/\\d+",
+  "plans": true,
+  "big": true
  },
  {
   "id": "amtar-real-estate",
@@ -137,8 +137,7 @@
   "site": "dealapp.sa",
   "tier": "handoff",
   "why": "terms",
-  "ar": "ديل",
-  "embed": true
+  "ar": "ديل"
  },
  {
   "id": "almajdiah",
@@ -172,7 +171,9 @@
   "category": "company",
   "site": "azure.sa",
   "tier": "index",
-  "kind": "project"
+  "kind": "project",
+  "purpose": "rent",
+  "rev": 1
  },
  {
   "id": "rightcompound",
@@ -191,8 +192,7 @@
   "category": "company",
   "site": "compoundin.com",
   "tier": "handoff",
-  "why": "terms",
-  "embed": true
+  "why": "terms"
  },
  {
   "id": "compound-websites",
@@ -208,7 +208,8 @@
   "category": "company",
   "site": "asasmakeen.com",
   "tier": "index",
-  "include": "^/ar/وحدة/\\d+"
+  "include": "^/ar/وحدة/\\d+",
+  "plans": true
  },
  {
   "id": "rasan",
@@ -249,7 +250,8 @@
   "site": "ehya.sa",
   "tier": "index",
   "kind": "project",
-  "include": "^/ar/projects/[^/]+(/[^/]+)?$"
+  "include": "^/ar/projects/[^/]+(/[^/]+)?$",
+  "big": true
  },
  {
   "id": "safa-investment",
@@ -269,7 +271,8 @@
   "seeds": [
    "/"
   ],
-  "include": "projectlandpage\\.php\\?id=\\d+"
+  "include": "projectlandpage\\.php\\?id=\\d+",
+  "big": true
  },
  {
   "id": "engineers-world",
@@ -293,7 +296,8 @@
   "tier": "index",
   "ar": "مستقر",
   "include": "^/property/\\d+",
-  "city": "hail"
+  "city": "hail",
+  "draw": true
  },
  {
   "id": "tatemmah",
@@ -318,7 +322,8 @@
   "site": "nuzul.co",
   "tier": "index",
   "include": "^/ar/apartment/\\d+",
-  "purpose": "rent"
+  "purpose": "rent",
+  "big": true
  },
  {
   "id": "tadawulcom-brokerages",
@@ -417,7 +422,10 @@
   "site": "alsmsam.com",
   "tier": "index",
   "include": "^/ar/.+/p\\d+",
-  "gap": 2.5
+  "gap": 2.5,
+  "again": 40,
+  "strict": true,
+  "signs": true
  },
  {
   "id": "aamar",
@@ -544,7 +552,8 @@
   "maps": [
    "https://www.sothebysrealty.sa/projects.xml"
   ],
-  "include": "^/en/project/[^/]+$"
+  "include": "^/en/project/[^/]+$",
+  "big": true
  },
  {
   "id": "hassad-real-estate",
@@ -691,8 +700,7 @@
   "tier": "handoff",
   "why": "draws",
   "page": "/our-projects/",
-  "purpose": "sale",
-  "embed": true
+  "purpose": "sale"
  },
  {
   "id": "mabani-jeddah",
@@ -726,7 +734,8 @@
    "/",
    "/real-estate-development/projects/"
   ],
-  "include": "/real-estate-development/projects/\\d+"
+  "include": "/real-estate-development/projects/\\d+",
+  "big": true
  },
  {
   "id": "roshn",
@@ -755,7 +764,8 @@
   "seeds": [
    "/ar/projects"
   ],
-  "include": "^/ar/projects/[^/?]+$"
+  "include": "^/ar/projects/[^/?]+$",
+  "big": true
  },
  {
   "id": "dar-al-arkan",
@@ -764,7 +774,8 @@
   "site": "www.daralarkan.com",
   "tier": "index",
   "kind": "project",
-  "include": "^/en/portfolio/[^/]+$"
+  "include": "^/en/portfolio/[^/]+$",
+  "big": true
  },
  {
   "id": "retal",
@@ -788,7 +799,8 @@
   "category": "developer",
   "site": "darwaemaar.com",
   "tier": "index",
-  "kind": "project"
+  "kind": "project",
+  "big": true
  },
  {
   "id": "alargan",
@@ -809,7 +821,9 @@
   "include": "^/communities/[^/]+$",
   "seeds": [
    "/communities"
-  ]
+  ],
+  "noog": true,
+  "rev": 1
  },
  {
   "id": "maskan-arabia",
@@ -839,7 +853,8 @@
   "tier": "index",
   "kind": "project",
   "include": "^/product/[^/]+$",
-  "city": "jeddah"
+  "city": "jeddah",
+  "big": true
  },
  {
   "id": "erth-real-estate",
@@ -848,7 +863,8 @@
   "site": "erth.sa",
   "tier": "index",
   "kind": "project",
-  "include": "^/properties/[^/]+/?$"
+  "include": "^/properties/[^/]+/?$",
+  "big": true
  },
  {
   "id": "osus-real-estate",
@@ -906,8 +922,7 @@
   "tier": "handoff",
   "why": "copy",
   "page": "/en/communities",
-  "purpose": "sale",
-  "embed": true
+  "purpose": "sale"
  },
  {
   "id": "tazayud-real-estate-development",
@@ -998,7 +1013,8 @@
   "category": "developer",
   "site": "avior.sa",
   "tier": "index",
-  "include": "^/property/[^/]+/?$"
+  "include": "^/property/[^/]+/?$",
+  "big": true
  },
  {
   "id": "al-ramz-real-estate",
@@ -1007,7 +1023,6 @@
   "site": "alramzre.com",
   "tier": "handoff",
   "why": "terms",
-  "embed": true,
   "page": "/commuities/",
   "purpose": "sale"
  },
@@ -1038,7 +1053,8 @@
   "tier": "index",
   "kind": "project",
   "include": "^/project/[^/]+/?$",
-  "city": "riyadh"
+  "city": "riyadh",
+  "big": true
  },
  {
   "id": "abdulmohsin-al-rossais-sons",
@@ -1070,8 +1086,7 @@
   "tier": "handoff",
   "why": "draws",
   "page": "/%D9%85%D8%BA%D9%86%D9%89-%D9%84%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9-%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%8A%D8%A9-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D9%8A%D8%A9/",
-  "purpose": "sale",
-  "embed": true
+  "purpose": "sale"
  },
  {
   "id": "makkiyoon-urban-developers",
@@ -1085,7 +1100,8 @@
   "seeds": [
    "/our-projects/",
    "/"
-  ]
+  ],
+  "big": true
  },
  {
   "id": "pan-kingdom-real-estate",
@@ -1151,7 +1167,8 @@
   "site": "tpp.com.sa",
   "tier": "index",
   "kind": "project",
-  "include": "^/tpp_project/[^/]+/?$"
+  "include": "^/tpp_project/[^/]+/?$",
+  "plans": true
  },
  {
   "id": "al-burooj-real-estate-development",
@@ -1185,7 +1202,6 @@
   "site": "www.tameer.sa",
   "tier": "handoff",
   "why": "terms",
-  "embed": true,
   "page": "/sales",
   "purpose": "sale",
   "cities": [
@@ -1236,7 +1252,8 @@
   "site": "alotair.com",
   "tier": "index",
   "kind": "project",
-  "include": "^/projects/[^/]+/[^/]+/?$"
+  "include": "^/projects/[^/]+/[^/]+/?$",
+  "big": true
  },
  {
   "id": "basri-developments",
@@ -1256,7 +1273,6 @@
   "site": "wahadat.sa",
   "tier": "handoff",
   "why": "terms",
-  "embed": true,
   "page": "/",
   "purpose": "sale",
   "cities": [
@@ -1283,7 +1299,8 @@
   "seeds": [
    "/EstateProjects"
   ],
-  "include": "^/EstateProjects/Detail/\\d+"
+  "include": "^/EstateProjects/Detail/\\d+",
+  "big": true
  },
  {
   "id": "yamam-real-estate-development",
@@ -1292,7 +1309,8 @@
   "site": "yamam.sa",
   "tier": "index",
   "kind": "project",
-  "include": "^/projects/[^/]+$"
+  "include": "^/projects/[^/]+$",
+  "big": true
  },
  {
   "id": "sak-real-estate",

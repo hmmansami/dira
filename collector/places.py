@@ -171,3 +171,10 @@ def find_district(city, *texts):
                     if hit is not None:
                         return DISTRICTS[city][hit]
     return loose
+
+
+# English spellings for districts the open data names only in Arabic.
+ENGLISH = dict(x.split("=") for x in """المشرقية=Al Mashriqiyah|الشقه=Ash Shiqqah|الشقة=Ash Shiqqah|مخطط السلمان=As Salman|سلطانة=Sultanah|الجزيرة=Al Jazirah|الخبيبية=Al Khubaybiyah|النقيب=An Naqib|الإسكان=Al Iskan|البصر=Al Busr|البساتين=Al Basatin|الفرسان=Al Fursan|انقع=Anqa|البشر=Al Bishr
+|ضراس=Dharas|الأخضر=Al Akhdar|العريضمي=Al Uraydhimi|التعليم=At Talim|المريدسية=Al Muraydisiyah|السبيعية=As Subayiyah|الافراح=Al Afrah|الندوة=An Nadwah|ريحة=Rihah|البيان=Al Bayan|الرحبة=Ar Rahbah|السويس=As Suways|السر=As Sirr|سما نجد=Sama Najd|المعارض=Al Maarid|النعيم=An Naim|النخبة=An Nukhbah
+|القهيب=Al Quhayb|الرحاب=Ar Rihab|الحوية=Al Hawiyah|الأمواج=Al Amwaj|الهنية=Al Haniyah|مطار=Airport|الفروسية=Al Furusiyah|المعيزلة=Al Muayzilah|البحر=Al Bahar|محاسن=Mahasin|السلام=As Salam|البستان=Al Bustan|جلمودة=Jalmudah|إشبيلية=Ishbiliyah|الدفي=Ad Dafi|الهدا=Al Hada|الدوحه=Ad Dawhah|الدوحة=Ad Dawhah
+|الصدفة=As Sadafah|الراكة=Ar Rakah|القصور=Al Qusur|السيف=As Sayf|قصر الخليج=Qasr Al Khalij|شاطي=Ash Shati|الشاطي=Ash Shati|الوسام=Al Wisam""".replace("\n", "").split("|"))

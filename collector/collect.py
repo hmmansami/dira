@@ -29,8 +29,9 @@ UA = "PropertyIndexBot/1.0 (respects robots.txt)"
 PER_SITE = 4          # simultaneous requests to one site
 GAP = 0.25            # seconds between request starts to one site
 RECHECK_DAYS = 7      # re-read a page about this often even if the sitemap gives no change date
-PARSER = 3            # raise this when extract.py changes, and every page is read again
-AGAIN = 60            # but at most this many unchanged pages per site and run, so nobody is asked for everything at once
+PARSER = 5            # raise this when extract.py changes, and every page is read again
+OVERRIDE = None       # --again
+AGAIN = 400           # but at most this many unchanged pages per site and run, so nobody is asked for everything at once
 GRACE_DAYS = 3        # keep listings this long when a site is unreachable
 GENERIC = r"/(projects?|propert(?:y|ies)|units?|developments?|communities|portfolio|compounds|المشاريع|مشاريع|مشروع|مشاريعنا|عقارات)/[^/?]+/?$"
 
@@ -251,7 +252,7 @@ async def collect(client, src, old, deadline, pool, browser):
                 todo.append(u)
             elif s.get("v") != version:
                 again.append(u)
-        todo += again[:AGAIN]
+        todo += again[:OVERRIDE or src.get("again", AGAIN)]
         todo.sort(key=lambda u: (u in mine, found[u] and -int(re.sub(r"\D", "", found[u])[:8] or 0) or 0))
 
         async def one(u):
@@ -259,10 +260,11 @@ async def collect(client, src, old, deadline, pool, browser):
             if not r:
                 return
             page, rec = r.text if r.status_code == 200 else "", None
-            if page and is_shell(page):
-                page = await browser.html(u)
-                if page is None:
+            if page and (is_shell(page) or src.get("draw")):
+                drawn = await browser.html(u, 900 if src.get("draw") else 250)
+                if drawn is None:
                     return
+                page = drawn or (page if src.get("draw") else "")
             info["fetched"] += 1
             if page and (urlparse(str(r.url)).path not in ("", "/") or urlparse(u).query):
                 rec = await loop.run_in_executor(pool, extract, page, u, src)
@@ -286,32 +288,14 @@ async def collect(client, src, old, deadline, pool, browser):
     return state, info
 
 
-async def framing(client, srcs, old):
-    """Which sites allow their page to be shown inside another. Asked once a day, and their answer is final."""
-    out, now = dict(old), time.time()
-
-    async def ask(s):
-        if now - out.get(s["id"], {}).get("at", 0) < 72000:
-            return
-        try:
-            r = await client.get(f"https://{s['site']}{s.get('page', '/')}")
-        except httpx.HTTPError:
-            return
-        if r.status_code != 200:
-            return                      # no answer today: keep the last one
-        rule = re.search(r"frame-ancestors([^;]*)", r.headers.get("content-security-policy", ""), re.I)
-        no = "x-frame-options" in r.headers or (rule and "*" not in rule[1].split())
-        out[s["id"]] = {"ok": not no, "at": int(now)}
-    await asyncio.gather(*(ask(s) for s in srcs if s.get("embed")))
-    return out
-
-
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--minutes", type=float, default=8)
+    ap.add_argument("--again", type=int, help="override how many unchanged pages per site may be read again")
     ap.add_argument("--render", type=int, default=400, help="most pages to draw in a browser per run")
     ap.add_argument("--only", default="", help="comma separated source ids")
     a = ap.parse_args()
+    globals()["OVERRIDE"] = a.again
     everything = json.loads((ROOT / "sources.json").read_text("utf8"))
     srcs = [s for s in everything if s["tier"] in ("index", "facts")]
     only = set(filter(None, a.only.split(",")))
@@ -327,7 +311,6 @@ async def main():
         with ProcessPoolExecutor(4) as pool:
             results = await asyncio.gather(*(collect(client, s, old["pages"], deadline, pool, browser) for s in run), return_exceptions=True)
         await browser.close()
-        frames = await framing(client, everything, old.get("frames", {}))
     live_ids = {s["id"] for s in srcs}
     ran = set()
     pages, report = {}, dict(old["sources"])
@@ -339,7 +322,7 @@ async def main():
         pages.update(res[0])
         report[s["id"]] = res[1]
     pages.update({u: p for u, p in old["pages"].items() if p["src"] not in ran and p["src"] in live_ids})
-    out = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pages": pages, "sources": report, "frames": frames}
+    out = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pages": pages, "sources": report}
     STATE.parent.mkdir(exist_ok=True)
     STATE.write_bytes(gzip.compress(json.dumps(out, ensure_ascii=False).encode(), 6))
     for s in run:

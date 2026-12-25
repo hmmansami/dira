@@ -20,15 +20,16 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{server.server_port}/"
 bad = 0
 with sync_playwright() as pw:
-    # Without Google: a robot has no business searching there, and the page must work when Google does not.
-    browser = pw.chromium.launch(channel="chrome", headless=True, args=["--host-resolver-rules=MAP cse.google.com 0.0.0.0"])
+    browser = pw.chromium.launch(channel="chrome", headless=True)
     for query in ("", "?lang=en", "?lang=en&purpose=rent&type=apartment&city=riyadh&beds=3&max=90000", "?purpose=sale&city=abha"):
         page, errors = browser.new_page(), []
         page.on("pageerror", lambda e: errors.append(str(e)[:200]))
         page.goto(base + query, wait_until="commit")
         try:
-            page.wait_for_selector(".row", state="attached", timeout=20000)
-            page.wait_for_selector("#live [data-live], #live [data-beside]", state="attached", timeout=5000)
+            page.wait_for_selector(".card", state="attached", timeout=20000)
+            page.wait_for_selector("#kinds button", state="attached", timeout=5000)
+            page.locator(".card a").first.click()
+            page.wait_for_selector("#home[open] .offer .solid", timeout=5000)
         except Exception:
             errors.append("no listings on screen")
         print("ok   " if not errors else "FAIL ", query or "(home)", *errors[:2])

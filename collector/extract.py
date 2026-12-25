@@ -4,6 +4,7 @@ Layers, best first: JSON-LD, then meta tags, then visible text. No headless
 browser and no per-site scraper: one parser handles every source.
 """
 import html
+from datetime import datetime
 import json
 import math
 import re
@@ -36,6 +37,9 @@ TYPES = [(k, re.compile(p, re.I)) for k, p in TYPES]
 SALE = re.compile(r"for[ -]?(sale|buy)|\bbuy\b|للبيع|للبيـع|تمليك|بيع|مزاد|auction", re.I)
 RENT = re.compile(r"for[ -]?(rent|lease)|\brent(al)?\b|to[ -]?let|للإيجار|للايجار|للأيجار|إيجار|ايجار|تأجير|للتأجير", re.I)
 GONE = re.compile(r"no longer available|لم يعد متاح|غير متاحة? حالي|تم البيع|تم التأجير|مباعة?$|^sold( out)?$|^rented$|^مؤجرة?$|^محجوزة?$|^reserved$", re.I)
+# A home's own status stands right beside its title. The same words further away belong to other homes or single units.
+STATUS = re.compile(r"^(?:الحالة\s*:?\s*)?(?:مؤجرة?|مباعة?|تم (?:ال)?(?:إيجار|ايجار|تأجير|تاجير|بيع)|sold(?: out)?|rented|leased)(?: بالكامل)?$", re.I)
+ALL_SOLD = re.compile(r"^(?:الحالة\s*:?\s*)?(?:مباع|تم البيع|تم التأجير) بالكامل$|^fully sold$", re.I)
 HEADING = re.compile(r"^(عن المشروع|نبذة.*|مشاريع أخرى|(ال)?مشاريع(نا)?|عقاراتنا|الرئيسية|تفاصيل.*|أدوار|فيلا|شقق|فلل|خرائط.*|about.*|overview|our projects?|projects?|properties|home|gallery|details|welcome.*|crafted for.*|google.*)$", re.I)
 CUT = re.compile(r"similar (listings|propert)|related (listings|propert|projects)|you may also|مشابه|مماثلة|ذات صلة|قد يعجبك|عقارات أخرى|عروض أخرى|مشاريع أخرى|مشاريعنا الأخرى|more properties", re.I)
 NUM = r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
@@ -146,6 +150,78 @@ ROOM_LABEL = re.compile(r"(?im)^(\d{1,2})\n(غرف(?: ال?نوم)?|bedrooms?|د
 ANNUAL = re.compile(r"(?im)^(?:annual|سنوي)\s*\n\s*(?:SAR\s*)?([\d,]{4,})|Rent for SAR ([\d,]{4,})\s*\n\s*annual")
 
 
+NOT_PHOTO = re.compile(r"logo|icon|avatar|placeholder|flag|sprite|agent|whats|loader|loading|badge|\bqr|store|banner|footer|header|rega\b|vision|partner|/themes?/|/plugins/|profile|favicon|blank|default|payment|gtag|pixel|air-condition|\.svg|chart|/users/|aqar\.fm|[?&]url=.*[?&]media=|ad-cards|iso-?\d|share-card|_map\b|captcha", re.I)
+RELATED = re.compile(r"(?is)<h[2-6][^>]*>(?:(?!</h).){0,200}?(?:مشابه|ذات صلة|قد يعجبك|عقارات أخرى|مشاريع أخرى|إعلانات أخرى|similar|related|you may also|other (?:projects|properties|listings)|latest (?:properties|projects))")
+SIZED = re.compile(r"-(\d{2,4})x(\d{2,4})(?=\.\w{3,4}$)")
+
+
+def photos(page, url, homes, src={}):
+    """The listing's own pictures, largest sensible size, in page order. The build step removes any shared with other pages."""
+    found = {}
+
+    def add(u):
+        if not isinstance(u, str) or not u:
+            return
+        u = html.unescape(u).replace("\\/", "/").strip()
+        m = re.search(r"/_next/image/?\?(?:.*&)?url=([^&]+)", u)
+        u = urljoin(url, unquote(m.group(1)) if m else u).replace("http://", "https://")
+        if not u.startswith("https://") or "{" in u or NOT_PHOTO.search(unquote(u)):
+            return
+        size = SIZED.search(u.split("?")[0]) or re.search(r"(?:=|[?&]w=|_w)(?:w)?(\d{2,4})(?=$|[&.])", u)
+        width = int(size.group(1)) if size else 1100
+        key = re.sub(r"=w\d+.*$|-scaled|_w\d+(?=\.)|\.\w{3,4}$", "", SIZED.sub("", u.split("?")[0]))
+        if width < 400 and SIZED.search(u.split("?")[0]):
+            u, width = SIZED.sub("", u), 1050          # only a thumbnail was offered: the original has the same name
+        if key not in found or abs(width - 1024) < abs(found[key][1] - 1024):
+            found[key] = (u, width)
+
+    if not src.get("noog"):
+        add(meta(page, "og:image", "og:image:secure_url", "twitter:image"))
+    for n in homes:
+        pics = n.get("image") or n.get("photo") or []
+        for i in pics if isinstance(pics, list) else [pics]:
+            add(i.get("url") or i.get("contentUrl") if isinstance(i, dict) else i)
+    at = page.lower().find("<h1")
+    end = RELATED.search(page, max(at, 0))
+    for part in (page[max(at, 0):end.start() if end else len(page)], page[:max(at, 0)][-60000:]):
+        part = re.sub(r"(?is)<(header|footer|nav)\b.*?</\1>", " ", part)
+        for tag in re.findall(r"(?is)<(?:img|source|a|div|li|figure)\b[^>]*>", part):
+            if tag[:4].lower() == "<img":
+                for u in re.findall(r"""(?:data-src|data-lazy-src|src)=["']([^"']+)["']""", tag, re.I):
+                    add(u)
+            for u in re.findall(r"""(?:data-(?:src|lazy-src|large_image|full|image|bg|thumb)|src|href)=["']([^"']+?\.(?:jpe?g|png|webp|avif)[^"']*)["']""", tag, re.I) + re.findall(r"""url\(["']?([^"')]+?\.(?:jpe?g|png|webp|avif))""", tag, re.I):
+                add(u)
+        if len(found) >= 4:
+            break
+    return [u for u, _ in list(found.values())[:12]]
+
+
+# What the page says the home has. A word followed or preceded by "no" does not count.
+HAS = {k: re.compile(p, re.I) for k, p in {
+    "lift": r"مصعد|\belevators?\b|\blifts?\b", "parking": r"مواقف|موقف (?:خاص|سيار|قبو)|\bparking\b|\bgarage\b|كراج", "kitchen": r"مطبخ (?:راكب|مجهز|مركب|جاهز)|(?:fitted|equipped|installed) kitchen",
+    "ac": r"مكيف(?:ات)? (?:راكب|سبليت|مركزي)|تكييف|air[- ]condition|split ac|central ac", "pool": r"مسبح|\bswimming pool\b|\bpool\b", "gym": r"\bgym\b|نادي رياضي|صالة رياضية|جيم",
+    "garden": r"حديقة|\bgarden\b", "maid": r"غرفة (?:ال)?(?:خادمة|عاملة|شغالة)|maid'?s? room", "driver": r"غرفة (?:ال)?سائق|driver'?s? room", "furnished": r"(?<!غير )(?<!غير ال)مفروش|(?<!غير )مؤثث|(?<!un)(?<!un-)(?<!not )\bfurnished\b",
+    "balcony": r"بلكون|شرفة|\bbalcon(?:y|ies)\b", "roof": r"سطح خاص|private roof|روف خاص", "entrance": r"مدخل (?:خاص|مستقل)|private entrance", "security": r"حراسة|\bsecurity\b|كاميرات مراقبة", "smart": r"منزل ذكي|سمارت هوم|دخول ذكي|smart (?:home|lock|entry)",
+}.items()}
+NO_AFTER = re.compile(r"^\W{0,3}(?:لا\b|لايوجد|غير متوفر|غير متاح|no\b|none|not available|0\b|✗|×)", re.I)
+NO_BEFORE = re.compile(r"(?:بدون|بلا|لا يوجد|لايوجد|without|\bno)\W{0,2}$", re.I)
+
+
+def features(text):
+    out = {"has": [k for k, p in HAS.items() if any(not NO_AFTER.search(text[m.end():m.end() + 24]) and not NO_BEFORE.search(text[max(0, m.start() - 10):m.start()]) for m in p.finditer(text))]}
+    m = re.search(r"(?:عمر (?:العقار|المبنى|البناء)|(?:property|building) age|year built)\s*[:\-]?\s*\n?\s*(\d{1,4}|جديد|new)", text, re.I)
+    if m:
+        v = m.group(1)
+        out["age"] = 0 if not v.isdigit() else datetime.now().year - int(v) if len(v) == 4 else int(v) if len(v) < 3 else None
+    m = re.search(r"(?:عرض الشارع|street width)\s*[:\-]?\s*\n?\s*(\d{1,3})", text, re.I)
+    if m and 4 <= int(m.group(1)) <= 120:
+        out["street"] = int(m.group(1))
+    m = re.search(r"(?:الواجهة|\bfac(?:ing|ade)\b)\s*[:\-]?\s*\n?\s*(شمال|جنوب|شرق|غرب|north|south|east|west)", text, re.I)
+    if m:
+        out["facing"] = {"شمال": "n", "جنوب": "s", "شرق": "e", "غرب": "w"}.get(m.group(1)) or m.group(1)[0].lower()
+    return out
+
+
 def extract(page, url, src):
     """Return a dict of facts, or None when the page is not a usable, live listing."""
     path = unquote(url)
@@ -180,7 +256,11 @@ def extract(page, url, src):
     ld_name = next((str(n["name"]) for n in homes if n.get("name") and not kinds(n) & {"Offer", "Place"}), "")
 
     # A dead listing never reaches the index.
-    if any("SoldOut" in str(n.get("availability", "")) or "Discontinued" in str(n.get("availability", "")) for n in nodes):
+    if any(re.search(r"SoldOut|OutOfStock|Discontinued", str(n.get("availability", ""))) for n in nodes) or re.fullmatch(r"(?i)\s*out of stock\s*", meta(page, "product:availability") or ""):
+        return None
+    named = [i for i, l in enumerate(lines) if i > 1 and h1 and l and (l in h1 or h1 in l) and len(l) > 4][:4]
+    own = src.get("kind") != "project" and any(STATUS.search(l) for i in named for l in lines[max(2, i - 3):i + 6])      # project pages list the status of each unit
+    if own or re.search(r"(?i)\bfully\s+(?:leased|sold|booked)\b", "\n".join(lines[:40])) or any(ALL_SOLD.search(l) for l in [*body, *(x for i in named for x in lines[max(2, i - 3):i])]) or re.search(r"\(\s*sold\s*\)|\bsold out\b|مباع بالكامل", f"{h1} {title}", re.I):
         return None
     top = [l for i, l in enumerate(body[:30]) if len(l) < 70 and not (i and TERM.search(body[i - 1]))]
     if any(GONE.search(l) for l in top) and not any(re.search(r"^(available|متاحة?)$", l, re.I) for l in top):
@@ -315,28 +395,8 @@ def extract(page, url, src):
     posted = next((str(n[k])[:10] for n in nodes for k in ("datePosted", "datePublished") if n.get(k)), None)
     r["posted"] = posted if posted and re.match(r"20\d\d-\d\d-\d\d", posted) else None
 
-    img = meta(page, "og:image", "og:image:secure_url", "twitter:image")
-    if not img:
-        for n in homes:
-            i = n.get("image")
-            i = i[0] if isinstance(i, list) and i else i
-            i = i.get("url") if isinstance(i, dict) else i
-            if isinstance(i, str):
-                img = i
-                break
-    r["photo"] = urljoin(url, img).replace("http://", "https://") if img and src["tier"] == "index" else None
-
-    # Some sites put only their logo in og:image; remember the first real photo too.
-    r["photo2"] = None
-    if src["tier"] == "index":
-        cut = page.lower().find("<h1")
-        for part in (page[cut:] if cut > 0 else "", page):
-            for i in re.findall(r"""(?:src|href|content|data-[a-z-]*src)=["']([^"'\s]+\.(?:jpe?g|webp|png)(?:\?[^"'\s]*)?)["']""", part, re.I):
-                if not re.search(r"logo|icon|avatar|placeholder|flag|sprite|agent|whats|loader|badge|qr|store|banner|footer|header|rega|vision|partner|/themes?/|/plugins/|\d{2}x\d{2}\b", i, re.I):
-                    r["photo2"] = urljoin(url, html.unescape(i)).replace("http://", "https://")
-                    break
-            if r["photo2"]:
-                break
+    r["photos"] = photos(page, url, homes, src) if src["tier"] == "index" else []
+    r.update(features("\n".join([desc, text])))
 
     if project:
         slug = re.sub(r"[-_]+", " ", path.split("?")[-1 if "project=" in path else 0].rstrip("/").split("/")[-1].split("=")[-1]).strip().title()

@@ -29,10 +29,10 @@ jobs:
       - name: Load the last published state
         run: |
           curl -fsSL --max-time 60 "${{ steps.pages.outputs.base_url }}/data/state.json.gz" -o /tmp/state.json.gz \
-            && gzip -t /tmp/state.json.gz && cp /tmp/state.json.gz data/state.json.gz || echo "Using the state in the repository"
+            && gzip -t /tmp/state.json.gz && python3 collector/merge.py /tmp/state.json.gz data/state.json.gz || echo "Using the state in the repository"
           curl -fsSL --max-time 30 "${{ steps.pages.outputs.base_url }}/data/status.json" -o /tmp/last-status.json || rm -f /tmp/last-status.json
       - name: Fetch new and changed listings
-        run: uv run --with httpx==0.28.1 --with playwright==1.55.0 python collector/collect.py --minutes 12 --render 400
+        run: uv run --with httpx==0.28.1 --with playwright==1.55.0 python collector/collect.py --minutes 12 --render 700
       - name: Build
         run: uv run python collector/build_site.py
       - name: Check before publishing

@@ -7,9 +7,9 @@ import math
 import re
 import shutil
 import statistics
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from places import CITIES, ROOT, find_district, km
+from places import CITIES, ENGLISH, ROOT, find_district, km
 
 OUT = ROOT / "site" / "data"
 state = json.loads(gzip.decompress((ROOT / "data" / "state.json.gz").read_bytes()))
@@ -26,7 +26,16 @@ for url, page in state["pages"].items():
     if r and page["src"] in order:
         d = r["district"]
         if d and not d[2]:      # name known, position not: try the current lookup again
-            r["district"] = find_district(r["city"], f"حي {d[0]}") or d
+            name = re.sub(r"^ح[يى] ", "", d[0]).replace("الملقاه", "الملقا")
+            found = find_district(r["city"], f"حي {name}") or d
+            r["district"] = found if found[1] else [name, ENGLISH.get(name, ""), *found[2:]]
+        if sources[order[page["src"]]].get("strict") and "has" not in r:
+            continue                # read before sold homes could be recognised there: wait until it is read again
+        if sources[order[page["src"]]].get("purpose"):
+            r["purpose"] = sources[order[page["src"]]]["purpose"]
+            r["period"] = r["period"] or ("year" if r["purpose"] == "rent" else None)
+        if r["kind"] == "project":      # room counts on a project page belong to different homes
+            r["baths"], r["beds"] = None, r["beds"] if (r["beds"] or 9) <= 6 else None
         items.append({**r, "src": order[page["src"]], "url": r["url"], "first": page["first"],
                       "date": next((x for x in (r["posted"], page["mod"][:10]) if x and re.match(r"20\d\d-\d\d-\d\d$", x) and x <= today), None)})
 raw = len(items)
@@ -42,11 +51,29 @@ for (src, *_), group in spots.items():
     if len(areas) > 2 or (len(group) > 12 and len(group) > 0.25 * per_site[src]):
         for r in group:
             r["lat"] = r["lng"] = None
-# A logo repeated across a site is not a photo of the property.
-pics = collections.Counter((r["src"], r.get(f)) for r in items for f in ("photo", "photo2") if r.get(f))
+# A picture belongs to one listing. Logos, banners and "more homes" pictures appear on many pages.
+def shots(r):
+    out = {}
+    for u in r["photos"] if "photos" in r else (r.get("photo"), r.get("photo2")):      # pages read before galleries had two at most
+        if u:
+            out.setdefault(re.sub(r"(_w\d+)?\.\w{3,4}$", "", u.split("?")[0]), u)        # the same picture in another format
+    return list(out.values())
+
+
+pics = collections.Counter((r["src"], u) for r in items for u in set(shots(r)))
+first = collections.Counter((r["src"], shots(r)[0]) for r in items if shots(r))
 for r in items:
-    good = [r.get(f) for f in ("photo", "photo2") if r.get(f) and pics[r["src"], r[f]] <= 6 and "logo" not in r[f].lower()]
-    r["photo"] = good[0] if good else None
+    mine = [] if sources[r["src"]].get("signs") else shots(r)       # its pictures are "for sale" signs
+    r["photos"] = [u for n, u in enumerate(mine) if pics[r["src"], u] <= 6 and not re.search(r"logo|\{|og-image|ad-cards|aqar\.fm|[?&]media=", u, re.I) and (n == 0 or not first[r["src"], u])][:10]
+    r["photo"] = r["photos"][0] if r["photos"] else None
+# A feature that every page of a site mentions is part of its template, not a fact about the home.
+said, pages_of = collections.Counter(), collections.Counter()
+for r in items:
+    pages_of[r["src"]] += "has" in r
+    said.update((r["src"], k) for k in r.get("has") or [])
+for r in items:
+    r["has"] = [k for k in r.get("has") or [] if pages_of[r["src"]] < 20 or said[r["src"], k] < 0.9 * pages_of[r["src"]]]
+for r in items:
     # Coordinates far from the named city are wrong.
     if r["lat"] and km(r["lat"], r["lng"], *CITIES[r["city"]][2:4]) > 70:
         r["lat"] = r["lng"] = None
@@ -58,7 +85,7 @@ def yearly(r):
 
 for r in items:
     y = yearly(r)
-    if r["kind"] == "unit" and y:
+    if y:
         low, high = (3000, 6e6) if r["purpose"] == "rent" else (30000, 9e8)
         if not low <= y <= high:
             r["price"] = None
@@ -67,6 +94,7 @@ for r in items:
     if r["kind"] == "unit" and r["price"] and r["area"]:
         groups[r["purpose"], r["type"], r["city"]].append(yearly(r) / r["area"])
 mid = {k: statistics.median(v) for k, v in groups.items() if len(v) >= 10}
+OLD = (datetime.now(timezone.utc) - timedelta(days=548)).strftime("%Y-%m-%d")
 kept = []
 for r in items:
     r["odd"] = 0
@@ -77,8 +105,11 @@ for r in items:
             dropped["impossible price for its size"] += 1
             continue
         r["odd"] = int(ratio > 4 or ratio < 1 / 4)
-    if r["kind"] == "unit" and not (r["price"] or r["area"]):
-        dropped["no price or area"] += 1
+    if r["kind"] == "unit" and not r["price"] and not (r["photo"] and r["area"]):
+        dropped["too little to judge it by"] += 1      # no price, and no picture or size either
+        continue
+    if r["kind"] == "unit" and r["date"] and r["date"] < OLD:
+        dropped["ad older than 18 months"] += 1
         continue
     kept.append(r)
 items = kept
@@ -140,7 +171,13 @@ for k in list(merged):
         continue
     else:
         sig = (r["src"], r["purpose"], r["type"], r["city"], (r["district"] or [""])[0], r["price"], r["area"], r["beds"])
-    if sig in twins:
+    # The same picture, place and rooms: units of one building, shown once "from" the lowest price.
+    look = r["kind"] == "unit" and r["photo"] and r["price"] and ("photo", r["src"], r["purpose"], r["type"], r["period"], (r["district"] or [""])[0], r["beds"], r["photo"])
+    if sig not in twins and look in twins:
+        sig = look
+    if look:
+        twins.setdefault(look, twins.get(sig, k))
+    if sig in twins and twins[sig] != k:
         merged[twins[sig]].extend(merged.pop(k))
     else:
         twins[sig] = k
@@ -168,13 +205,14 @@ def place_id(r):
 
 cols = ["id", "kind", "purpose", "type", "price", "period", "area", "beds", "baths", "city", "place", "lat", "lng",
         "approx", "src", "url", "photo", "licence", "first", "date", "odd", "name", "units", "also"]
-rows, ids = [], set()
+rows, ids, more = [], set(), {}
 for group in merged.values():
-    group.sort(key=lambda r: -fullness(r))
+    group.sort(key=lambda r: (not r["photos"], -fullness(r), r["price"] or 0))
     best = dict(group[0])
     for other in group[1:]:
-        for f in ("price", "area", "beds", "baths", "lat", "lng", "licence", "photo", "district"):
-            if best[f] is None and not (f == "photo" and sources[best["src"]]["tier"] == "facts"):
+        best["has"] = best["has"] + [k for k in other["has"] if k not in best["has"]] if other["src"] != best["src"] else best["has"]
+        for f in ("price", "area", "beds", "baths", "lat", "lng", "licence", "district"):
+            if best[f] is None:
                 best[f] = other[f]
                 if f == "price":
                     best["period"] = other["period"]
@@ -197,16 +235,28 @@ for group in merged.values():
         a, b = h.digest()[0] / 255 - 0.5, h.digest()[1] / 255 - 0.5
         best["lat"], best["lng"] = round(base[0] + a * spread, 5), round(base[1] + b * spread, 5)
         approx = 1 if d and d[2] else 2
+    extra = {"p": best["photos"][1:], "h": best["has"], **{k[0]: best[k] for k in ("age", "street", "facing") if best.get(k) is not None}}
+    if any(v or v == 0 for v in extra.values()):
+        more[lid] = {k: v for k, v in extra.items() if v or v == 0}
     rows.append([lid, best["kind"], best["purpose"], best["type"], best["price"], best["period"], best["area"],
                  best["beds"], best["baths"], best["city"], place_id(best), best["lat"], best["lng"], approx,
                  best["src"], best["url"], best["photo"], best["licence"], min(r["first"] for r in group), best["date"], best["odd"],
                  best["name"], sum(o["src"] == best["src"] for o in group), also or 0])
 
-# Newest first, by month the site last dated the ad; within a month, complete listings lead.
+# The order people see first: real pictures, a price, full details, recent. Oddly priced ads go last.
 c = {k: i for i, k in enumerate(cols)}
-rows.sort(key=lambda r: sum(r[c[f]] is not None for f in ("price", "photo", "beds", "area")), reverse=True)
-rows.sort(key=lambda r: (r[c["date"]] or "")[:7], reverse=True)
-rows.sort(key=lambda r: (r[c["odd"]], r[c["kind"]] == "project" and not r[c["price"]]))
+
+
+def best(r):
+    g, x = (lambda k: r[c[k]]), more.get(r[0], {})
+    pics = (2 if sources[g("src")].get("plans") else 3.5) + min(1.5, len(x.get("p", [])) / 4) if g("photo") else 0
+    days = (datetime.now(timezone.utc).date() - datetime.strptime(g("date"), "%Y-%m-%d").date()).days if g("date") else 200
+    fresh = 1.5 if days <= 14 else 1 if days <= 60 else 0.5 if days <= 180 else 0 if days <= 365 else -1
+    return (pics + (3 if g("price") else 0) + (g("beds") is not None or g("type") in ("land", "warehouse", "shop", "office", "farm")) + bool(g("area"))
+            + 0.5 * (g("baths") is not None) + min(0.8, 0.2 * len(x.get("h", []))) + fresh - 6 * g("odd") - 1.5 * (g("kind") == "project" and not g("price")))
+
+
+rows.sort(key=lambda r: (-best(r), r[0]))
 live = collections.Counter(r[c["src"]] for r in rows)
 for r in rows:
     for s, _ in r[c["also"]] or []:
@@ -223,9 +273,10 @@ dump("listings.json", {"at": state["at"], "cols": cols, "rows": rows, "places": 
                        "cities": {k: [CITIES[k][0], CITIES[k][1], CITIES[k][2], CITIES[k][3]] for k in CITIES},
                        "used": used_cities})
 dump("market.json", market)
+dump("more.json", more)              # extra pictures and features: loaded after the first homes are on screen
 report = state["sources"]
 dump("sources.json", [{"name": s["name"], "ar": s.get("ar"), "cat": s["category"], "site": s["site"], "tier": s["tier"], "id": s["id"], "page": s.get("page"), "cities": s.get("cities"), "only": s.get("purpose"),
-                       "embed": bool(s.get("embed") and state.get("frames", {}).get(s["id"], {}).get("ok", True)),
+                       "plans": bool(s.get("plans")), "big": bool(s.get("big")),
                        "why": s.get("why"), "live": live.get(i, 0), "status": report.get(s["id"], {}).get("status"),
                        "found": report.get(s["id"], {}).get("found")} for i, s in enumerate(sources)])
 dump("status.json", {"at": state["at"], "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
